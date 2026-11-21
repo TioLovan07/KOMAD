@@ -168,3 +168,21 @@ struckBody.sourceArticle='26';
 const struck=ctx.matrixSelectRumusan([p('BAB V'),struckBody],[p('Pasal 29'),p('Tetap')],{m:{issues:[],decisions:[]},rowIndex:35,prefix:''});
 assert.equal(struck.ps.at(-1).text,'Rumusan lama tetap digunakan.');
 console.log('PASS: whole-article Tetap preserves body with a renamed or struck source title.');
+// Long source/note cells are not repeated column headings, even with trigger words.
+assert.equal(ctx.matrixHeader(table(['','Batang Tubuh','Pasal 1 digunakan sebagai data awal','Pasal 1 hasil revisi lengkap','Tingkat penghasilan rumah tangga; saran penyempurnaan penormaan.'])),null);
+const bhpr=ctx.matrixHeader(table(['No','Materi Ranperbup','RANCANGAN PERBUP','PENYEMPURNAAN','KET']));
+assert.equal(bhpr.cols.awal,2);assert.equal(bhpr.cols.hasil,3);assert.equal(bhpr.cols.ket,4);
+assert.equal(ctx.matrixHeader(table(['No','Materi','Dokumen A','Dokumen B','Uraian'])),null);
+assert.equal(ctx.matrixRepeatedHeader(table(['No','Materi','RANCANGAN AWAL','HASIL PENYEMPURNAAN','KET']).children[0],{awal:2,hasil:3,ket:4}),true);
+const mergedRow=e('tr','',[e('tc','Menetapkan',[e('tcPr','',[e('gridSpan','',[],{val:'2'})])]),e('tc','PERATURAN BUPATI TENTANG CONTOH'),e('tc','Tetap'),e('tc','')]);
+assert.equal(mergedRow.children.length,4);
+assert.equal(ctx.matrixCells(mergedRow)[2].textContent,'PERATURAN BUPATI TENTANG CONTOH');
+assert.equal(ctx.matrixCells(mergedRow)[3].textContent,'Tetap');
+// Identical ayat on two native levels share their source counter; explicit
+// manual markers and explicit numbering overrides remain independent.
+const rootLevel=i=>e('lvl','',[e('start','',[],{val:'1'}),e('numFmt','',[],{val:'decimal'}),e('lvlText','',[],{val:'(%'+(i+1)+')'})],{ilvl:String(i)});
+const mixedCatalog={nums:new Map([['10',e('num','',[e('abstractNumId','',[],{val:'6'})],{numId:'10'})]]),abstracts:new Map([['6',e('abstractNum','',[rootLevel(0),rootLevel(2)],{abstractNumId:'6'})]]),styleMap:new Map()};
+const nativeAyat=(level,left)=>e('p','',[e('pPr','',[e('ind','',[],{left:String(left)}),e('numPr','',[e('numId','',[],{val:'10'}),e('ilvl','',[],{val:String(level)})])]),e('t','Isi ayat')]);
+const mixedState=new Map();
+assert.deepEqual([ctx.matrixNativeMarker(nativeAyat(2,454),mixedCatalog,mixedState).marker,ctx.matrixNativeMarker(nativeAyat(0,454),mixedCatalog,mixedState).marker,ctx.matrixNativeMarker(nativeAyat(0,370),mixedCatalog,mixedState).marker],['(1)','(2)','(3)']);
+console.log('PASS: narrative rows retained, BHPR aliases, unfamiliar headers, repeated headers, four-cell merges and mixed native ayat levels.');

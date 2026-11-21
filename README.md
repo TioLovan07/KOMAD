@@ -8,7 +8,7 @@
 
 Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi menjadi draft Word dengan format yang seragam. KOMAD membantu memindahkan rumusan, menelusuri bagian yang perlu diperiksa, dan mengurangi pekerjaan salin-tempel berulang.
 
-**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.5.md)
+**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.6.md)
 
 ## Fitur utama
 
@@ -24,6 +24,7 @@ Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi men
 ## Cara menggunakan
 
 1. Buka aplikasi dan pilih file matriks Word.
+   Jika nama kolom belum dikenali, cocokkan kolom dengan contoh isinya. Baris dengan sel gabungan tetap mengikuti posisi pada tabel.
 2. Periksa catatan, rekomendasi ejaan, dan bagian yang disorot pada pratinjau.
 3. Cocokkan rumusan draft dengan matriks sumber dan selesaikan bagian yang memerlukan kepastian.
 4. Unduh `Draft.docx`, lalu periksa dan lengkapi dokumen melalui Microsoft Word.
@@ -38,7 +39,7 @@ Kata yang belum dikenali kamus belum tentu salah. Rekomendasi ejaan perlu diperi
 
 - Variasi susunan tabel dan pengisian matriks dapat memengaruhi pembacaan. Struktur atau sasaran revisi yang belum jelas memerlukan perbaikan pada sumber.
 - DOC 97–2003 memiliki keterbatasan pada beberapa jenis gambar, bentuk, dan tabel kompleks. Gunakan DOCX bila tersedia.
-- Lampiran disiapkan sebagai halaman portrait dengan judul otomatis. Isi lampiran dilengkapi atau digabungkan di Word.
+- Lampiran pada matriks utama mempertahankan kepala, judul khusus, isi dan penandatanganan sumber yang tersedia pada halaman potret terpisah. Data yang kosong tidak diisi otomatis. Tabel lampiran terpisah di luar matriks utama masih perlu digabungkan di Word; orientasi campuran belum dijamin.
 - Ketersediaan font dan aplikasi pembuka dokumen dapat memengaruhi pemenggalan halaman. Periksa isi dan tata letak akhir sebelum digunakan.
 
 ## Teknologi

@@ -1,4 +1,5 @@
 import {keepInstruction} from './control-text.js';
+import {sourceAnnexHeaderEnd} from './annex-titles.js';
 import {configureFirstPage, positionGaruda} from './page-layout.js';
 /**
  * Pembentukan Word memakai profil contoh final. Pemeriksaan teks menghentikan ekspor jika isi tidak cocok.
@@ -219,6 +220,10 @@ async function buildWord({
     function startAnnex(sourceHeading = false) {
         annexStarted = true;
         inTop = false;
+        chapterTitleNext = 0;
+        sectionTitleNext = false;
+        definitions = false;
+        inAyat = false;
         signatureStage = '';
         jointApproval = false;
         annexHeading = true;
@@ -304,7 +309,7 @@ async function buildWord({
         const before = extra.before ?? DRAFT_FORMAT.before[role] ?? 0;
         property(pr, 'spacing', {
             before,
-            after: 0,
+            after: extra.after ?? 0,
             line: 240,
             lineRule: 'auto'
         });
@@ -459,7 +464,7 @@ async function buildWord({
         if (isAnnex(row) && !annexStarted) {
             row.sourceAnnexHeading = row.ps.some(p=>/^LAMPIRAN\b/i.test(norm(p.text)));
             const topicIndex=row.ps.findIndex(p=>/^TENTANG\b/i.test(norm(p.text)));
-            row.sourceAnnexHeaderEnd=topicIndex>=0 ? topicIndex + (norm(row.ps[topicIndex].text)==='TENTANG' ? 1 : 0) : Math.min(4,row.ps.length-1);
+            row.sourceAnnexHeaderEnd=sourceAnnexHeaderEnd(row.ps);
             startAnnex(row.sourceAnnexHeading);
         }
         if(row.sectionKind==='explanation') {signatureStage='';jointApproval=false;inTop=false;explanationHeading=true;}
@@ -476,7 +481,7 @@ async function buildWord({
                 row.sourceAnnexHeading = true;
                 const remaining = row.ps.slice(blockIndex);
                 const topic = remaining.findIndex(p => /^TENTANG\b/i.test(norm(p.text)));
-                row.sourceAnnexHeaderEnd = topic >= 0 ? blockIndex + topic + (norm(remaining[topic].text).toUpperCase() === 'TENTANG' ? 1 : 0) : blockIndex + 4;
+                row.sourceAnnexHeaderEnd = sourceAnnexHeaderEnd(row.ps,blockIndex);
                 annexHeading = true;
                 signatureStage = '';
                 row.annexStartIndex = blockIndex;
@@ -604,6 +609,7 @@ async function buildWord({
                 definitions = false;
                 inAyat = false;
                 role = 'article';
+                extra.after = 240;
             } else if (/yang dimaksud dengan\s*:\s*$/i.test(t)) {
                 definitions = true;
                 role = 'definitionLead';
@@ -636,6 +642,9 @@ async function buildWord({
                 annexHeading = false;
                 role = 'top';
                 extra.before = 240;
+            } else if (annexStarted) {
+                role = t===t.toUpperCase() && !item.list ? 'annexCaption' : 'annexBody';
+                extra.before = item.blankBefore ? 240 : 0;
             } else if (inTop) {
                 role = 'top';
                 if (/^RANCANGAN$/.test(t)) extra.before = 240;
@@ -673,7 +682,7 @@ async function buildWord({
             if(item.inlineStructure) {role='body';extra.before=0;extra.outline=/^BAB\s+[IVXLCDM]+[.]?\s*\t\s*:\s*\t/.test(item.text);}
             else if(role==='body'&&Number.isInteger(item.continuationLevel))extra.continuationLevel=item.continuationLevel;
             if (item.amendmentInstruction) { extra.before = 240; inAyat = false; }
-            if (role === 'body' && /^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(previous)) extra.before = 0;
+            if (/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(previous)) extra.before = 0;
             const p = addParagraph(source, role, extra);
             if(row.sectionKind==='explanation'&&/^PENJELASAN$/i.test(t)) {property(direct(p,'pPr')[0],'pageBreakBefore',{val:1});orderPPr(direct(p,'pPr')[0]);}
             if (annexStarted && /^LAMPIRAN(?:\s+[IVXLCDM]+|\s+\d+)?$/i.test(t)) {

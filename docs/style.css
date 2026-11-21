@@ -1486,3 +1486,12 @@ dialog {
 .issue-explanation { padding: 12px 16px; background: #fff8e6; color: #17344c; border-bottom: 1px solid #e3d7b7; white-space: pre-line; line-height: 1.6; font-size: 14px; }
 .more-locations { margin-top: 10px; }
 .more-locations summary { cursor: pointer; font-weight: 600; }
+/* Column choices use ordinary source labels and are shown only when needed. */
+#column-dialog { width:min(920px,94vw); max-height:90vh; overflow:auto; }
+.column-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:18px 0; }
+.column-fields label { display:flex; flex-direction:column; gap:6px; font-weight:600; }
+.column-fields select { width:100%; min-height:42px; }
+.column-table-wrap { overflow:auto; max-height:280px; margin:16px 0; }
+.column-table-wrap table { border-collapse:collapse; width:100%; font-size:12px; }
+.column-table-wrap th,.column-table-wrap td { padding:10px; border:1px solid #d7e0eb; min-width:110px; vertical-align:top; white-space:normal; }
+#column-error { color:#a32917; }

@@ -1104,6 +1104,19 @@ DRAFT_FORMAT.roles.annexHeader = {
         children: []
     }, ],
 };
+DRAFT_FORMAT.roles.annexCaption = {
+    tag:'pPr', attrs:{}, children:[
+        {tag:'jc',attrs:{val:'center'},children:[]},
+        {tag:'ind',attrs:{left:'0',right:'0',firstLine:'0'},children:[]},
+        {tag:'keepNext',attrs:{val:'1'},children:[]}
+    ]
+};
+DRAFT_FORMAT.roles.annexBody = {
+    tag:'pPr', attrs:{}, children:[
+        {tag:'jc',attrs:{val:'both'},children:[]},
+        {tag:'ind',attrs:{left:'0',right:'0',firstLine:'0'},children:[]}
+    ]
+};
 // Jabatan dan nama pada akhir lampiran menyesuaikan bidang tanda tangan potret.
 for (const child of DRAFT_FORMAT.roles.annex.children) {
     if (child.tag === 'ind') child.attrs = {

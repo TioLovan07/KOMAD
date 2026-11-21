@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-build="20261103.6">
+<html lang="id" data-build="20261121.1">
  <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -79,7 +79,7 @@
        <p id="offline-detail">
        </p>
        <p id="app-version">
-        Versi 1.3.5
+        Versi 1.3.6
        </p>
        <button id="install-app">
         Pasang aplikasi
@@ -116,7 +116,7 @@
        Penyusunan draft peraturan
       </span>
       <span class="preview-label">
-       Versi 1.3.5
+       Versi 1.3.6
       </span>
      </div>
      <div class="top-actions">
@@ -452,11 +452,27 @@
       KOMAD · Ruang kerja perancang
      </span>
      <span>
-      Versi 1.3.5
+      Versi 1.3.6
      </span>
     </footer>
    </main>
   </div>
+  <dialog aria-labelledby="column-title" id="column-dialog">
+   <form method="dialog" id="column-form">
+    <h2 id="column-title">Cocokkan kolom matriks</h2>
+    <p>Pilih kolom sesuai isi dokumen. Kolom yang digabung tetap mengikuti posisi pada tabel.</p>
+    <div class="column-fields">
+     <label>Tabel<select id="column-table"></select></label>
+     <label>Baris judul kolom<select id="column-header"></select></label>
+     <label>Rancangan awal<select id="column-awal"></select></label>
+     <label>Hasil penyempurnaan<select id="column-hasil"></select></label>
+     <label>Keterangan<select id="column-ket"></select></label>
+    </div>
+    <div class="column-table-wrap"><table aria-label="Contoh isi matriks"><tbody id="column-samples"></tbody></table></div>
+    <p id="column-error" role="alert"></p>
+    <div class="actions"><button type="submit" value="apply">Gunakan Kolom Ini</button><button type="submit" value="cancel" class="text">Batal</button></div>
+   </form>
+  </dialog>
   <dialog aria-labelledby="guide-title" id="guide">
    <div class="dialog-heading">
     <div class="eyebrow">

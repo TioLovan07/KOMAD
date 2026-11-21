@@ -11,6 +11,7 @@ import {
 import {
     readMatrix
 } from './matrix-parser.js';
+import {chooseMatrixColumns} from './column-dialog.js';
 import {
     pending,
     effectiveRows
@@ -80,7 +81,7 @@ function renderDownloadSummary() {
         ['Koreksi ejaan diterapkan', correctionCount + ' rekomendasi'],
         ['Tempat isian', remainingData ? 'Masih perlu dilengkapi sesuai sumber' : 'Tidak ada penanda kosong terdeteksi'],
         ['Format dokumen', 'Bookman Old Style 12 pt · F4 potret · halaman pertama: teks 8 cm dari atas; halaman lanjutan dan sisi lain 2,5 cm'],
-        ['Lampiran', 'Halaman potret di akhir; periksa judul dan lengkapi isi yang belum tersedia'],
+        ['Lampiran', 'Bagian sumber yang tersedia diteruskan ke halaman potret di akhir; data kosong tetap perlu dilengkapi'],
     ];
     $('download-summary').replaceChildren(...entries.map(([label, value]) => {
         const row = el('div', undefined, 'summary-row');
@@ -108,7 +109,16 @@ async function importMatrix(file) {
     $('pick').disabled = true;
     setStatus('Membaca matriks dan memeriksa rumusan…');
     try {
-        const nextModel = await readMatrix(file);
+        let nextModel;
+        try {nextModel=await readMatrix(file);}
+        catch(error) {
+            if(!error.columnChoices?.length)throw error;
+            setStatus('Cocokkan kolom dengan contoh isi matriks.');
+            const mapping=await chooseMatrixColumns(error.columnChoices);
+            if(serial!==importSerial)return;
+            if(!mapping){setStatus('Pemilihan kolom dibatalkan.');return;}
+            nextModel=await readMatrix(file,{mapping});
+        }
         if (serial !== importSerial) return;
         cancelPreview();
         clearDownloadLinks();

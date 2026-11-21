@@ -25,20 +25,24 @@ function matrixCells(row) {
     return cells;
 }
 
+// Match column labels, never words embedded in a legal paragraph or a note.
+function matrixColumnRole(text) {
+    const t = norm(text).toLowerCase().replace(/[.:]/g, '').replace(/\s*\/\s*/g, ' ');
+    if (t.length > 120) return null;
+    if (/^(?:(?:rancangan|ranperbup|ranperda|naskah|rumusan|draft)(?:\s+(?:perbup|perda|ranperbup|ranperda|perkada|peraturan|bupati|daerah|awal|semula|asli|rancangan)){0,6}|awal|semula)$/.test(t)) return 'awal';
+    if (/^(?:(?:hasil\s+)?(?:penyempurnaan|penyesuaian|harmonisasi|perbaikan|pencermatan)|rumusan\s+(?:akhir|hasil)|hasil|usulan\s+perbaikan)$/.test(t)) return 'hasil';
+    if (/^(?:ket|keterangan|catatan|catatan\s+perbaikan)$/.test(t)) return 'ket';
+    return null;
+}
+
 function matrixHeader(table) {
     const rows = direct(table, 'tr');
     for (let i = 0; i < Math.min(rows.length, 8); i++) {
         const cells = matrixCells(rows[i]),
             texts = cells.map(c => c ? norm(textOf(c)).toLowerCase().replace(/[.:]/g, '') : '');
-        const hasil = texts.findIndex(t => /hasil.*(penyempurnaan|penyesuaian|harmonisasi)|rumusan (akhir|hasil)|hasil perbaikan/.test(t));
-        if (hasil < 0) continue;
-        const choices = texts.map((t, j) => ({
-            t,
-            j
-        })).filter(x => x.j !== hasil && /\bawal\b|^rancangan\s+(perbup|ranperbup|perda|ranperda|perkada|peraturan)\b|^naskah rancangan\b/.test(x.t));
-        if (choices.length !== 1) continue;
-        const awal = choices[0].j,
-            ket = texts.findIndex(t => /^keterangan\b|^catatan\b/.test(t));
+        const roles = texts.map(matrixColumnRole);
+        const hasil = roles.indexOf('hasil'), awal = roles.indexOf('awal'), ket = roles.indexOf('ket');
+        if (awal < 0 || hasil < 0 || roles.filter(r=>r==='awal').length!==1 || roles.filter(r=>r==='hasil').length!==1 || cells[awal]===cells[hasil]) continue;
         return {
             header: i,
             cols: {
@@ -49,6 +53,25 @@ function matrixHeader(table) {
         };
     }
     return null;
+}
+
+function matrixRepeatedHeader(row, cols, reference) {
+    if(reference) {
+        const cells=matrixCells(row),original=matrixCells(reference);
+        const indices=[cols.awal,cols.hasil,...(cols.ket>=0?[cols.ket]:[])];
+        const labels=indices.map(i=>original[i]?norm(textOf(original[i])):'');
+        if(labels[0]&&labels[1]&&labels.every(t=>t.length<=120)&&
+            indices.every((i,j)=>cells[i]&&norm(textOf(cells[i]))===labels[j]))return true;
+    }
+    const match = matrixHeader({children:[row]});
+    return !!match && match.cols.awal===cols.awal && match.cols.hasil===cols.hasil &&
+        (cols.ket < 0 || match.cols.ket===cols.ket);
+}
+
+function matrixColumnChoices(table, tableIndex) {
+    const rows=direct(table,'tr');
+    return {tableIndex, rows:rows.length, columns:Math.max(0,...rows.map(r=>matrixCells(r).length)),
+        samples:rows.slice(0,8).map((row,index)=>({index,cells:matrixCells(row).map(c=>c?norm(textOf(c)).slice(0,180):'')}))};
 }
 
 function matrixRowLabel(cells, awal) {
@@ -150,21 +173,31 @@ function matrixNativeMarker(p, catalog, state) {
         kind: 'bullet'
     };
     const start = Number(val(override && direct(override, 'startOverride')[0]) || val(direct(lvl, 'start')[0])) || 1;
-    const key = numId + ':' + level,
+    // Word sources can use several native levels for visually identical root
+    // ayat. Join only compatible native counters at the same text indent.
+    const template = val(direct(lvl, 'lvlText')[0]) || '%' + (level + 1) + '.';
+    const pp=direct(p,'pPr')[0],ind=pp&&direct(pp,'ind')[0];
+    const left=ind&&(val(ind,'left')||val(ind,'start'));
+    const sharedAyat = !override && fmt==='decimal' && template==='(%'+(level+1)+')' && left!=='' && left!=null &&
+        direct(abs,'lvl').some(other=>Number(val(other,'ilvl'))!==level &&
+            val(direct(other,'numFmt')[0])==='decimal' &&
+            val(direct(other,'lvlText')[0])==='(%'+(Number(val(other,'ilvl'))+1)+')');
+    const ayatKey = sharedAyat && [...state.keys()].find(k=>k.startsWith(numId+':ayat:') && Math.abs(Number(k.split(':')[2])-Number(left))<=120);
+    const key = sharedAyat ? ayatKey || numId+':ayat:'+left : numId + ':' + level,
         n = state.has(key) ? state.get(key) + 1 : start;
     state.set(key, n);
     for (const k of [...state.keys()])
         if (k.startsWith(numId + ':') && Number(k.split(':')[1]) > level) state.delete(k);
-    const template = val(direct(lvl, 'lvlText')[0]) || '%' + (level + 1) + '.';
     const marker = template.replace(/%(\d+)/g, (_, raw) => {
         const l = Number(raw) - 1,
             def = direct(abs, 'lvl').find(x => Number(val(x, 'ilvl')) === l);
-        return matrixOrdinal(state.get(numId + ':' + l) || Number(val(def && direct(def, 'start')[0])) || 1, val(def && direct(def, 'numFmt')[0]) || fmt);
+        return matrixOrdinal(sharedAyat && l===level ? n : state.get(numId + ':' + l) || Number(val(def && direct(def, 'start')[0])) || 1, val(def && direct(def, 'numFmt')[0]) || fmt);
     });
     return {
         marker,
         level,
-        kind: /^\(/.test(marker) ? 'ayat' : /Letter/.test(fmt) ? 'letter' : 'number'
+        kind: /^\(/.test(marker) ? 'ayat' : /Letter/.test(fmt) ? 'letter' : 'number',
+        native: {numId, level, sharedAyat}
     };
 }
 
@@ -182,6 +215,7 @@ function matrixManualMarker(text) {
 function matrixParagraphs(cell, catalog, state) {
     const result = [];
     let sourceArticle = '';
+    let blankBefore=0;
     for (const node of Array.from(cell.children).filter(n => ['p', 'tbl'].includes(n.localName))) {
         if (/^\s*(Pasal\s+\d+|BAB\s+[IVXLCDM]+[A-Z]?)\s*$/i.test(textOf(node))) state.clear();
         const rawTitle = norm(textOf(node)).match(/^Pasa[l]?\s+(\d+[A-Za-z]?)$/i);
@@ -194,7 +228,9 @@ function matrixParagraphs(cell, catalog, state) {
         const pr=direct(node,'pPr')[0],ind=pr&&direct(pr,'ind')[0];
         const indent=ind&&(val(ind,'left')||val(ind,'start'));
         p.sourceIndent=indent!==''&&indent!=null?Number(indent):null;
-        if (p.text.trim() || nodes(p.node, 'drawing').length || nodes(p.node, 'pict').length) result.push(p);
+        p.blankBefore=blankBefore;
+        if (p.text.trim() || nodes(p.node, 'drawing').length || nodes(p.node, 'pict').length) {result.push(p);blankBefore=0;}
+        else blankBefore++;
     }
     return result;
 }
@@ -368,6 +404,9 @@ function matrixInlineDrawings(node) {
 export {
     matrixCells,
     matrixHeader,
+    matrixColumnRole,
+    matrixRepeatedHeader,
+    matrixColumnChoices,
     matrixRowLabel,
     matrixNumberingCatalog,
     matrixNumberProperties,

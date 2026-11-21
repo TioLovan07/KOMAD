@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {selectCompleteArticle} from '../docs/js/article-replacement.js';
+import {selectAnnexBlocks,sourceAnnexHeaderEnd} from '../docs/js/annex-titles.js';
+const p=(text,n)=>({text,node:{localName:'p',cloneNode(){return this;}},...(n?{list:{kind:'ayat',marker:'('+n+')',native:{numId:'10'}}}:{})});
+const left=[p('Pasal 6'),...Array.from({length:5},(_,i)=>p('Rumusan awal '+i,i+1))];
+const right=[p('Pasal 6'),p('Rumusan baru yang ditulis ulang',1),p('Ayat kedua',2),p('Ayat ketiga',3)];
+const m={issues:[]},options={m,rowIndex:10,note:'Nominal tidak dimasukkan ke dalam Pasal 6.'};
+const selected=selectCompleteArticle(left,right,options);
+assert.deepEqual(selected.ps.map(p=>p.text),right.map(p=>p.text));assert.ok(selected.fullReplacement);assert.equal(m.issues.length,1);
+assert.equal(selectCompleteArticle(left,[p('Pasal 6'),p('Perubahan hanya ayat dua',2)],options),null);
+assert.equal(selectCompleteArticle(left,right,{...options,note:'Hanya ayat (1) diubah'}),null);
+assert.equal(selectCompleteArticle(left,[p('Pasal 6'),p('Rumusan awal 0',1),p('Ayat dua',2)],options),null);
+const annex=[p('LAMPIRAN I'),p('RANCANGAN'),p('PERATURAN BUPATI GIANYAR'),p('NOMOR … TAHUN … TENTANG JUDUL PERATURAN'),p('PENGALOKASIAN BAGIAN HASIL PAJAK DAERAH'),p('BUPATI GIANYAR'),p('…')];
+assert.equal(sourceAnnexHeaderEnd(annex),3);
+assert.deepEqual(selectAnnexBlocks([],annex).ps.map(p=>p.text),annex.map(p=>p.text));
+assert.equal(selectAnnexBlocks(annex,[p('Tetap')]).useRight,false);
+console.log('PASS: complete shortened article replaces old body; explicit partial revisions stay partial; annex source content is preserved.');

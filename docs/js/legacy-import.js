@@ -69,11 +69,7 @@ export async function prepareWordFile(file) {
             else if(expected===5&&cells.length>10&&cells.slice(5,-5).every(c=>c.every(p=>(p.runs||[]).every(r=>!r.text?.trim()&&!r.image)))) {
                 rows.push({cells:cells.slice(0,5),widths:p.tblw},{cells:cells.slice(-5),widths:p.tblw});recoveredRows++;
             } else throw Error('Struktur tabel DOC tidak pasti ('+cells.length+' sel, diharapkan '+expected+'). Simpan sebagai .docx melalui Word; aplikasi tidak menebak kolom.');
-            const closing=rows.slice(-4,-1).some(r=>r.cells.some(c=>/^(?:BERITA|LEMBARAN) DAERAH\b/i.test(cellText(c))));
-            const annexRow=cells.length>=4 && /^Lampiran(?:\s+[IVXLCDM]+)?$/i.test(cellText(cells[1])) && cells.slice(2).some(c=>/^LAMPIRAN\b/i.test(cellText(c)));
             cells=[];
-            // Validated matrix closing and an explicit annex row: annex contents are outside current scope.
-            if(closing&&annexRow){skippedAnnex=true;pending=[];break;}
         }
     }
     if(cells.length)throw Error('Baris tabel DOC tidak lengkap. Simpan ulang sebagai .docx.');

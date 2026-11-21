@@ -1,10 +1,11 @@
 import {materializeSourceColors} from './source-colors.js';
 import {keepInstruction} from './control-text.js';
-import {isAnnexInput,annexTitles} from './annex-titles.js';
+import {isAnnexInput,selectAnnexBlocks} from './annex-titles.js';
 import {documentMetadata} from './document-layout.js';
 import {selectEnactment} from './enactment.js';
 import {selectStructurePlan} from './structure-plan.js';
 import {annotateLists} from './list-layout.js';
+import {selectCompleteArticle} from './article-replacement.js';
 import {prepareWordFile} from './legacy-import.js';
 import {experimentalSelect} from './merge-rumusan.js';
 import { missingSourceBlocks } from './source-coverage.js';
@@ -35,6 +36,8 @@ import {
 import {
     matrixCells,
     matrixHeader,
+    matrixRepeatedHeader,
+    matrixColumnChoices,
     matrixRowLabel,
     matrixNumberingCatalog,
     matrixParagraphs,
@@ -44,7 +47,7 @@ import {
 import {
     attachIssueLocations
 } from './issue-locations.js';
-async function readMatrix(file) {
+async function readMatrix(file, options = {}) {
     const originalName=file.name;
     const imported=await prepareWordFile(file);
     file=imported.file;
@@ -66,7 +69,19 @@ async function readMatrix(file) {
     const body = nodes(d, 'body')[0],
         tables = direct(body, 'tbl');
     let table, header, cols;
-    for (const candidate of tables) {
+    if(options.mapping) {
+        const map=options.mapping;
+        table=tables[map.tableIndex];
+        if(!table)throw Error('Tabel pilihan tidak tersedia.');
+        const width=matrixColumnChoices(table,map.tableIndex).columns;
+        cols={awal:Number(map.awal),hasil:Number(map.hasil),ket:Number(map.ket)};
+        header=Number(map.header);
+        if(!Number.isInteger(header)||header < -1||header>=direct(table,'tr').length||
+            ![cols.awal,cols.hasil].every(n=>Number.isInteger(n)&&n>=0&&n<width)||
+            !Number.isInteger(cols.ket)||cols.ket < -1||cols.ket>=width||
+            cols.awal===cols.hasil||(cols.ket>=0&&[cols.awal,cols.hasil].includes(cols.ket)))throw Error('Pilih kolom awal, hasil, dan keterangan yang berbeda serta baris judul yang benar.');
+    }
+    for (const candidate of options.mapping ? [] : tables) {
         const match = matrixHeader(candidate);
         if (match) {
             table = candidate;
@@ -77,7 +92,11 @@ async function readMatrix(file) {
             break;
         }
     }
-    if (!table) throw Error('Kolom rancangan awal/rancangan peraturan dan hasil penyempurnaan belum dapat dikenali. Periksa judul kolom matriks.');
+    if (!table) {
+        const error=Error('Pilih kolom rancangan awal, hasil penyempurnaan, dan keterangan sesuai contoh isi tabel.');
+        error.columnChoices=tables.map(matrixColumnChoices).filter(t=>t.columns>=2&&t.rows>1);
+        throw error;
+    }
     const m = {
         zip: z,
         doc: d,
@@ -85,11 +104,11 @@ async function readMatrix(file) {
         rows: [],
         issues: [],
         decisions: [],
-        filename: 'Draft.docx'
+        filename: 'Draft.docx',
+        columnMapping:{...cols,header,tableIndex:tables.indexOf(table),manual:!!options.mapping}
     };
     if(imported.legacy) {
         m.legacyImport={recoveredRows:imported.recoveredRows,images:imported.images};
-        if(imported.skippedAnnex)m.decisions.push('Pembacaan DOC berhenti sesudah baris judul lampiran yang berada setelah penutup matriks. Isi lampiran tidak disalin; halaman portrait berjudul disiapkan sesuai ruang lingkup aplikasi.');
         m.decisions.push('DOC 97–2003 dibaca secara lokal; struktur tabel dan run teks diteruskan ke pembaca yang sama.');
         addIssue(m,{kind:'review',title:'Periksa hasil pembacaan DOC 97–2003',message:'Teks, daftar, dan tabel DOC dibaca di perangkat. Gambar WMF/EMF, bentuk, dan layout lampiran tertentu belum didukung. Periksa juga penomoran otomatis dan bandingkan sumber; gunakan .docx jika unsur tersebut diperlukan.'});
     }
@@ -113,9 +132,7 @@ async function readMatrix(file) {
             rc = cs[cols.hasil];
         if (!lc || !rc || lc === rc) throw Error('Baris ' + (i + 1) + ' menggabungkan kolom rumusan sehingga sumber awal dan hasil belum dapat dipisahkan.');
         if (/^\d+$/.test(norm(textOf(lc))) && /^\d+$/.test(norm(textOf(rc)))) continue;
-        if (matrixHeader({
-                children: [rs[i]]
-            })) continue;
+        if (matrixRepeatedHeader(rs[i],cols,rs[header])) continue;
         const left = matrixParagraphs(lc, catalog, leftState),
             right = matrixParagraphs(rc, catalog, rightState),
             note = cols.ket >= 0 && cs[cols.ket] ? norm(textOf(cs[cols.ket])) : '',
@@ -133,7 +150,7 @@ async function readMatrix(file) {
 
         const annexAmendment=left.some(p=>/^Pasal I$/i.test(norm(p.text))) && right.length===2 && /^Pasal I$/i.test(norm(right[0].text)) && /^Lampiran\s+Peraturan\b/i.test(norm(right[1].text)) && /diubah.*sebagaimana.*Lampiran/i.test(norm(right[1].text));
         if(annexAmendment)addIssue(m,{kind:'review',rowIndex:i+1,title:'Konfirmasi penggantian rumusan Pasal I',message:'Kolom hasil mengganti rumusan Pasal I menjadi perubahan lampiran. Rincian Pasal 14 dari kolom awal tidak dicetak karena tidak ditulis lagi pada rumusan pengganti. Pastikan keputusan perubahan lampiran ini sesuai hasil harmonisasi.',action:'Bandingkan seluruh rumusan Pasal I pada kolom hasil dengan draft. Konfirmasikan penggantian cakupannya; jangan mengembalikan Pasal 14 lama jika memang diganti oleh rumusan hasil.'});
-        const selected = annexAmendment ? {ps:right.map(matrixCloneBlock),useRight:true,rule:'Rumusan Pasal I hasil yang khusus mengubah lampiran digunakan seluruhnya.'} : annexInput ? {ps:annexTitles(left,right,documentMetadata(m.rows),labels.label).flatMap(lines=>lines.map(text=>{const node=we(d,'p'),r=we(d,'r'),t=we(d,'t');t.textContent=text;r.appendChild(t);node.appendChild(r);return {node,text,list:null};})),useRight:false,rule:'Lampiran hanya berupa halaman portrait dengan judul; isi sumber tidak disalin.'} : keepOnly ? {ps:left.map(matrixCloneBlock),useRight:false,rule:'Hasil hanya memuat petunjuk Tetap/Tetsp; seluruh rumusan awal pada baris dipertahankan.'} : selectEnactment(left,right,selectionOptions) || selectStructurePlan(left,right,selectionOptions,experimentalSelect) || experimentalSelect(left,right,selectionOptions) || matrixSelectRumusan(left, right, {
+        const selected = annexAmendment ? {ps:right.map(matrixCloneBlock),useRight:true,rule:'Rumusan Pasal I hasil yang khusus mengubah lampiran digunakan seluruhnya.'} : annexInput ? selectAnnexBlocks(left,right) : keepOnly ? {ps:left.map(matrixCloneBlock),useRight:false,rule:'Hasil hanya memuat petunjuk Tetap/Tetsp; seluruh rumusan awal pada baris dipertahankan.'} : selectEnactment(left,right,selectionOptions) || selectStructurePlan(left,right,selectionOptions,experimentalSelect) || selectCompleteArticle(left,right,selectionOptions) || experimentalSelect(left,right,selectionOptions) || matrixSelectRumusan(left, right, {
             m,
             rowIndex: i + 1,
             prefix: labels.prefix
@@ -160,6 +177,7 @@ async function readMatrix(file) {
         const row = {
             index: i + 1,
             structurePlan: !!selected.structurePlan,
+            fullReplacement: !!selected.fullReplacement,
             left,
             right,
             note,
@@ -169,7 +187,7 @@ async function readMatrix(file) {
             prefix: labels.prefix
         };
         if (row.ps.some(p=>/^PENJELASAN$/i.test(norm(p.text)))) row.sectionKind='explanation';
-        if (annexInput) {row.label='Lampiran';row.note='';row.annexTitleOnly=true;}
+        if (annexInput) {row.label='Lampiran';row.annexContent=true;}
         m.rows.push(row);
         m.decisions.push('Baris ' + row.index + ' · ' + selected.rule + (nodes(selected.useRight ? rc : lc, 'strike').length ? ' Teks dicoret dikeluarkan.' : ''));
         if (!row.annexTitleOnly && row.label === 'Lampiran' && right.length && !right.some(p => p.node.localName === 'tbl') && left.some(p => p.node.localName === 'tbl')) {
@@ -199,7 +217,7 @@ async function readMatrix(file) {
     const articleRE = /^Pasal\s+\d+[A-Za-z]?$/i;
     const comparable = p => norm(p.text).replace(/^\(?\d+[.)]\s*/, '').replace(/\d+/g,'#').trim().toLowerCase();
     for (const row of m.rows) {
-        if (!row.useRight || !row.left.length || !row.right.length) continue;
+        if (row.fullReplacement || row.annexContent || !row.useRight || !row.left.length || !row.right.length) continue;
         const oldTitles = row.left.map((p,i)=>articleRE.test(norm(p.text))?i:-1).filter(i=>i>=0);
         const sourceArticles=[...new Set(row.left.map(p=>p.sourceArticle).filter(Boolean))];
         if (oldTitles.length !== 1 && !(oldTitles.length===0 && sourceArticles.length===1)) continue;
@@ -374,6 +392,8 @@ async function readMatrix(file) {
             title:'Petunjuk belum terselesaikan pada baris '+row.index,
             message:'Paragraf ini masih hanya berisi Tetap/Tetsp. Isi awal belum dipulihkan secara pasti. Unduhan ditahan; jangan menghapus petunjuk tanpa memulihkan rumusan yang dimaksud.'});
     });
+    const sourceHasArticles=m.rows.some(row=>articleSections(row.left).length||articleSections(row.right).length);
+    if(sourceHasArticles&&!m.rows.some(row=>articleSections(row.ps).length))throw Error('Pasal tersedia di matriks tetapi belum masuk ke draft. Periksa pemetaan kolom sebelum melanjutkan.');
     annotateLists(m);
     await checkSpelling(m);
     attachIssueLocations(m);

@@ -2,6 +2,7 @@
 Usage: python scripts/verify-word-layout.py path/to/Draft.docx
 """
 import sys
+import re
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
@@ -32,4 +33,15 @@ with ZipFile(sys.argv[1]) as archive:
     for spacing in doc.findall(".//w:pPr/w:spacing",ns):
         if spacing.get("{"+W+"}lineRule")=="auto":
             assert spacing.get("{"+W+"}line")=="240", "Body is not single-spaced"
-print("PASS: F4 portrait, 2.5 cm margins, first-page-only title space, single-spaced body.")
+    paragraphs=doc.findall(".//w:body//w:p",ns)
+    article_count=0
+    for index,p in enumerate(paragraphs):
+        text="".join(t.text or "" for t in p.findall(".//w:t",ns)).strip()
+        if re.fullmatch(r"Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)",text,re.I):
+            spacing=p.find("w:pPr/w:spacing",ns)
+            assert spacing is not None and spacing.get("{"+W+"}after")=="240", "Article heading lacks 12 pt after-space"
+            if index+1<len(paragraphs):
+                following=paragraphs[index+1].find("w:pPr/w:spacing",ns)
+                assert following is not None and following.get("{"+W+"}before")=="0", "Article body doubles heading gap"
+            article_count+=1
+print("PASS: F4 portrait, 2.5 cm margins, first-page-only title space, single-spaced body; 12 pt article gap on",article_count,"headings.")
