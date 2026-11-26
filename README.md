@@ -8,7 +8,7 @@
 
 Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi menjadi draft Word dengan format yang seragam. KOMAD membantu memindahkan rumusan, menelusuri bagian yang perlu diperiksa, dan mengurangi pekerjaan salin-tempel berulang.
 
-**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.6.md)
+**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.7.md)
 
 ## Fitur utama
 

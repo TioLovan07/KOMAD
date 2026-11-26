@@ -74,16 +74,46 @@ export async function prepareWordFile(file) {
     }
     if(cells.length)throw Error('Baris tabel DOC tidak lengkap. Simpan ulang sebagai .docx.');
     const grid=rows.reduce((best,r)=>(r.widths?.length||0)>best.length?r.widths:best,[]);
-    function tableRow(row) {
+    function cellBlocks(blocks,depth) {
+        let content='';
+        for(let i=0;i<blocks.length;) {
+            if((blocks[i].tableDepth||1)>depth) {
+                let end=i+1;
+                while(end<blocks.length&&(blocks[end].tableDepth||1)>depth)end++;
+                content+=nestedTable(blocks.slice(i,end),depth+1);i=end;
+            } else {content+=para(blocks[i]);i++;}
+        }
+        return content.endsWith('</w:tbl>')?content+'<w:p/>':content;
+    }
+    function nestedTable(blocks,depth) {
+        if(depth>16)throw Error('Tabel bersarang DOC terlalu dalam. Simpan sebagai .docx melalui Word.');
+        const nested=[];let nestedCells=[],paragraphs=[];
+        for(const p of blocks) {
+            paragraphs.push(p);
+            if(p.tableDepth===depth&&['innerCell','innerRowEnd'].includes(p.kind)) {nestedCells.push(paragraphs);paragraphs=[];}
+            if(p.tableDepth===depth&&p.kind==='innerRowEnd') {
+                if(!p.tblw||p.tblw.length!==nestedCells.length+1)throw Error('Batas kolom tabel di dalam sel DOC belum pasti. Simpan sebagai .docx melalui Word.');
+                nested.push({cells:nestedCells,widths:p.tblw,shades:p.tblShd});nestedCells=[];
+            }
+        }
+        if(paragraphs.length||nestedCells.length||!nested.length)throw Error('Tabel di dalam sel DOC belum lengkap. Simpan sebagai .docx melalui Word.');
+        return makeTable(nested,depth);
+    }
+    function makeTable(tableRows,depth) {
+        const currentGrid=tableRows.reduce((best,r)=>(r.widths?.length||0)>best.length?r.widths:best,[]);
+        const widths=currentGrid.slice(1).map((x,i)=>Math.max(1,x-currentGrid[i]));
+        return '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+tableRows.map(row=>tableRow(row,currentGrid,depth)).join('')+'</w:tbl>';
+    }
+    function tableRow(row,currentGrid=grid,depth=1) {
         let spans=row.cells.map(()=>1);
-        if(row.widths && row.cells.length<grid.length-1) {
-            const indices=row.widths.map(x=>grid.findIndex(y=>Math.abs(x-y)<=20));
+        if(row.widths && row.cells.length<currentGrid.length-1) {
+            const indices=row.widths.map(x=>currentGrid.findIndex(y=>Math.abs(x-y)<=20));
             if(indices.every((n,i)=>n>=0&&(!i||n>indices[i-1])))spans=indices.slice(1).map((n,i)=>n-indices[i]);
             else throw Error('Batas gabungan sel DOC belum pasti. Simpan sebagai .docx agar kolom tidak bergeser.');
         }
-        return '<w:tr>'+row.cells.map((c,i)=>'<w:tc><w:tcPr>'+(row.shades?.[i]!=null?'<w:shd w:val="clear" w:fill="'+rgb(row.shades[i])+'"/>':'')+(spans[i]>1?'<w:gridSpan w:val="'+spans[i]+'"/>':'')+'</w:tcPr>'+c.map(para).join('')+'</w:tc>').join('')+'</w:tr>';
+        return '<w:tr>'+row.cells.map((c,i)=>'<w:tc><w:tcPr>'+(row.shades?.[i]!=null?'<w:shd w:val="clear" w:fill="'+rgb(row.shades[i])+'"/>':'')+(spans[i]>1?'<w:gridSpan w:val="'+spans[i]+'"/>':'')+'</w:tcPr>'+cellBlocks(c,depth)+'</w:tc>').join('')+'</w:tr>';
     }
-    const body=rows.length?'<w:tbl>'+rows.map(tableRow).join('')+'</w:tbl>'+pending.map(para).join(''):pending.map(para).join('');
+    const body=rows.length?makeTable(rows,1)+pending.map(para).join(''):pending.map(para).join('');
     const main='<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="'+W+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+body+'<w:sectPr><w:pgSz w:w="12191" w:h="18711"/><w:pgMar w:top="1417" w:left="1417" w:right="1417" w:bottom="1417"/></w:sectPr></w:body></w:document>';
     zip.file('word/document.xml',main);
     zip.file('word/_rels/document.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels.join('')+'</Relationships>');

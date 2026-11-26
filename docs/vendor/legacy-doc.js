@@ -451,7 +451,7 @@
     // One PAPX lookup for a row-terminator 0x07: whether it ends the row (sprmPFTtp) plus
     // that row's column boundaries (rgdxaCenter twips) / per-cell shading / merge flags;
     // null off the table path. Folds what used to be four separate runAt() searches into one.
-    function paraRow(fc) { var r = papx ? runAt(papx, fc) : null; return r ? { ttp: !!r.ttp, tblw: r.tblw || null, tblShd: r.tblShd || null, tblMerge: r.tblMerge || null } : null; }
+    function paraRow(fc) { var r = papx ? runAt(papx, fc) : null; return r ? { ttp: !!r.ttp, innerCell: !!r.innerCell, innerTtp: !!r.innerTtp, depth: r.itap != null ? r.itap : (r.inTable ? 1 : 0), tblw: r.tblw || null, tblShd: r.tblShd || null, tblMerge: r.tblMerge || null } : null; }
     for (var bi = 0; bi < bounds.length; bi++) {
       var nm = bounds[bi][0], a = bounds[bi][1], b = bounds[bi][2];
       doc[nm] = extractRange(wd, pieces, a, b, isDeleted, paraIsTtp, paraList, listDefs);
@@ -798,6 +798,10 @@
       else if (sc === 0x2406) pp.keepN = buf[gp + 2];                    // sprmPFKeepFollow (keep with next)
       else if (sc === 0x2407) pp.pgBrk = buf[gp + 2];                    // sprmPFPageBreakBefore
       else if (sc === 0x2417) pp.ttp = buf[gp + 2];                      // sprmPFTtp (table-terminating paragraph = row mark)
+      else if (sc === 0x2416) pp.inTable = buf[gp + 2];                  // sprmPFInTable
+      else if (sc === 0x6649) pp.itap = dv.getInt32(gp + 2, true);       // sprmPItap, signed table nesting depth
+      else if (sc === 0x244B) pp.innerCell = buf[gp + 2];                // sprmPFInnerTableCell
+      else if (sc === 0x244C) pp.innerTtp = buf[gp + 2];                 // sprmPFInnerTtp
       else if (sc === 0xC60D || sc === 0xC615) {                         // sprmPChgTabsPapx / sprmPChgTabs: custom tab stops
         var tcb = buf[gp + 2], end2 = gp + 3 + tcb, p2 = gp + 3;         // operand: cb, then PChgTabsDel[Close], then PChgTabsAdd
         if (tcb !== 255 && p2 < end2 && end2 <= cap) {                   // cb == 255 is an "ignore" sentinel
@@ -1316,6 +1320,7 @@
   // color is a COLORREF int (0x00BBGGRR) or null.
   function extractRangeModel(wd, pieces, lo, hi, isDeleted, resolve, images, imgCtr, paraAlign, data, paraList, paraPP, paraRow, listDefs, footnoteRefs, endnoteRefs, commentRefs, textboxRefs) {
     var paras = [], runs = [], buf = '', curKey = null, curProps = null, fieldStack = [], lastCellPara = null;
+    var innerCells = {};
     var listNum = makeListNumberer(listDefs);   // per-range list counters (body item markers)
     var instr = '', inInstr = false, curUrl = null; // hyperlink field: instruction text + the URL it yields
     var EMPTY = { b: false, i: false, u: false, strike: false, size: null, font: null, color: null, va: null, highlight: null, uStyle: null, smallCaps: false, caps: false, hidden: false, dstrike: false, spacing: null, position: null };
@@ -1335,7 +1340,7 @@
       var t = /(\S+)/.exec(m[1]); return t ? t[1] : null;
     }
     function flushRun() { if (buf) { var r = { text: buf, b: curProps.b, i: curProps.i, u: curProps.u, strike: curProps.strike, size: curProps.size, font: curProps.font, color: curProps.color }; if (curProps.va) r.va = curProps.va; if (curProps.highlight != null) r.highlight = curProps.highlight; if (curProps.uStyle) r.uStyle = curProps.uStyle; if (curProps.smallCaps) r.smallCaps = true; if (curProps.caps) r.caps = true; if (curProps.hidden) r.hidden = true; if (curProps.dstrike) r.dstrike = true; if (curProps.spacing != null) r.spacing = curProps.spacing; if (curProps.position != null) r.position = curProps.position; if (curUrl) r.url = curUrl; runs.push(r); buf = ''; } }
-    function endPara(kind, fc, tblw, tblShd, tblMerge) { flushRun(); var pp = (paraPP && fc != null) ? paraPP(fc) : null; var par = { runs: runs, kind: kind, align: (paraAlign && fc != null) ? paraAlign(fc) : 0, list: (paraList && fc != null) ? paraList(fc) : null }; if (par.list && runs.some(function(r){return r.text && r.text.trim();})) par.list.marker = listNum(par.list.ilfo, par.list.ilvl); if (pp) par.pp = pp; if (tblw) par.tblw = tblw; if (tblShd) par.tblShd = tblShd; if (tblMerge) par.tblMerge = tblMerge; paras.push(par); runs = []; curKey = null; curProps = null; }
+    function endPara(kind, fc, tblw, tblShd, tblMerge) { flushRun(); var pp = (paraPP && fc != null) ? paraPP(fc) : null; var par = { runs: runs, kind: kind, align: (paraAlign && fc != null) ? paraAlign(fc) : 0, list: (paraList && fc != null) ? paraList(fc) : null }; var row = paraRow && fc != null ? paraRow(fc) : null; if (row && row.depth > 0) par.tableDepth = row.depth; if (par.list && runs.some(function(r){return r.text && r.text.trim();})) par.list.marker = listNum(par.list.ilfo, par.list.ilvl); if (pp) par.pp = pp; if (tblw) par.tblw = tblw; if (tblShd) par.tblShd = tblShd; if (tblMerge) par.tblMerge = tblMerge; paras.push(par); runs = []; curKey = null; curProps = null; }
     // Each cell mark (0x07) closes one cell; the row's terminator mark (sprmPFTtp)
     // promotes that row's last cell to the rowEnd and attaches the column boundaries /
     // shading / merge from the terminator's PAPX. Emitting per-mark (rather than counting
@@ -1371,6 +1376,26 @@
       if (code === 0x15) { flushRun(); if (fieldStack.length) fieldStack.pop(); if (fieldStack.length === 0) { curUrl = null; curKey = null; } return; }
       for (var i = 0; i < fieldStack.length; i++) if (fieldStack[i]) { if (inInstr) { var ic = mapChar(code); if (ic) instr += ic; } return; }
       if (code === 0x07) { endCellMark(fc); return; }
+      if (code === 0x0D) {
+        var inner = paraRow ? paraRow(fc) : null;
+        if (inner && (inner.innerCell || inner.innerTtp)) {
+          if (inner.depth < 2 || inner.depth > 16) throw new Error('Unsupported nested DOC table depth');
+          if (inner.innerTtp) {
+            buf = ''; runs = []; curKey = null; curProps = null;
+            var last = innerCells[inner.depth];
+            if (!last || last.kind !== 'innerCell') throw new Error('Incomplete nested DOC table row');
+            last.kind = 'innerRowEnd';
+            if (inner.tblw) last.tblw = inner.tblw;
+            if (inner.tblShd) last.tblShd = inner.tblShd;
+            if (inner.tblMerge) last.tblMerge = inner.tblMerge;
+            delete innerCells[inner.depth];
+          } else {
+            endPara('innerCell', fc);
+            innerCells[inner.depth] = paras[paras.length - 1];
+          }
+          return;
+        }
+      }
       if (code === 0x0A || code === 0x0B || code === 0x0C || code === 0x0D) { endPara('p', fc); return; }
       // picture placeholder (0x01): emit an image run, paired in order with the
       // carved images, plus the picture's display size from its PICF (dxaGoal/

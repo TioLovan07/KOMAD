@@ -1,24 +1,23 @@
-# Memperbarui KOMAD menjadi 1.3.6
+# Memperbarui KOMAD menjadi 1.3.7
 
-Paket ini merupakan revisi 1.3.6. Batas yang diketahui tertulis di README.md; lihat README untuk perbaikan dan batas yang masih diketahui.
+Paket ini merupakan revisi 1.3.7. Batas yang diketahui tertulis di README.md; lihat README untuk perbaikan dan batas yang masih diketahui.
 
 1. Simpan salinan folder docs versi sebelumnya di luar repositori, atau simpan commit lama sebagai titik kembali.
-2. Ekstrak ZIP. Salin isi paket ke C:\Users\ASUS\KOMAD (root repositori), pilih ganti berkas yang sama. docs/index.html harus langsung berada pada repositori, bukan dalam folder paket tambahan.
+2. Ekstrak ZIP. Salin isi paket ke "%USERPROFILE%\KOMAD" (root repositori), pilih ganti berkas yang sama. docs/index.html harus langsung berada pada repositori, bukan dalam folder paket tambahan.
 3. Dari CMD jalankan:
 
 ```bat
-cd /d C:\Users\ASUS\KOMAD
+cd /d "%USERPROFILE%\KOMAD"
 git status
-git rm --ignore-unmatch PEMBARUAN-1.3.3.md PEMBARUAN-1.3.4.md
-git add docs scripts tests package.json README.md PANDUAN_GITHUB.md THIRD_PARTY.md PEMBARUAN-1.3.6.md .gitattributes
+git add docs scripts tests package.json README.md PANDUAN_GITHUB.md THIRD_PARTY.md PEMBARUAN-1.3.7.md HASIL-PENGUJIAN-1.3.7.md .gitattributes
 git diff --cached --stat
-git commit -m "Rilis KOMAD v1.3.6"
+git commit -m "Rilis KOMAD v1.3.7"
 git push
 ```
 
 Periksa daftar berkas sebelum commit: jangan sertakan matriks kantor, draft, atau ZIP sumber. Jika identitas Git belum diatur, isi user.name dan user.email milik Anda dahulu.
 
-Tunggu deployment Pages selesai. Tutup dokumen kerja di aplikasi, buka ulang situs dengan internet aktif, dan gunakan tombol pembaruan bila tersedia. Nomor yang diharapkan: Versi 1.3.6. Jika masih terlihat versi sebelumnya, pastikan deployment berhasil dan aplikasi yang dibuka menggunakan alamat Pages yang benar. Cache baru tidak dipaksakan ketika dokumen sedang terbuka.
+Tunggu deployment Pages selesai. Tutup dokumen kerja di aplikasi, buka ulang situs dengan internet aktif, dan gunakan tombol pembaruan bila tersedia. Nomor yang diharapkan: Versi 1.3.7. Jika masih terlihat versi sebelumnya, pastikan deployment berhasil dan aplikasi yang dibuka menggunakan alamat Pages yang benar. Cache baru tidak dipaksakan ketika dokumen sedang terbuka.
 
 ---
 
@@ -28,7 +27,7 @@ Panduan untuk pengelola. Perancang cukup menerima alamat aplikasi, membukanya, l
 
 ## 1. Siapkan isi paket
 
-Ekstrak `KOMAD-v1.3.6-GitHub.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
+Ekstrak `KOMAD-v1.3.7-GitHub.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
 
 Unggah **isi hasil ekstraksi**, bukan berkas ZIP. Pastikan folder `docs/` langsung berada di tingkat pertama repositori; jangan menambah folder pembungkus seperti `komad-release/docs/`.
 
@@ -46,7 +45,7 @@ Aplikasi publik berarti alamatnya dapat dibuka siapa saja; ini bukan pembatasan 
 4. Pastikan `docs/index.html`, `docs/sw.js`, `docs/js/app.js`, serta `docs/assets/logo-komad.png` dapat ditemukan dalam repositori.
 5. Berkas `docs/.nojekyll` sebaiknya ikut ada. Jika sistem operasi menyembunyikannya sehingga tidak terunggah, pilih **Add file → Create new file**, beri nama `docs/.nojekyll`, isi satu baris kosong, lalu commit.
 
-Paket ini kurang dari 100 berkas dan setiap berkas di bawah 25 MiB, sehingga sesuai batas unggahan melalui browser GitHub.
+Jika unggahan melalui browser tidak menerima seluruh berkas sekaligus, unggah dalam beberapa tahap atau gunakan Git melalui CMD.
 
 ## 4. Aktifkan Pages
 

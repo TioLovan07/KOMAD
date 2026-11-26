@@ -1,5 +1,6 @@
 import {keepInstruction} from './control-text.js';
 import {sourceAnnexHeaderEnd} from './annex-titles.js';
+import {outlineTableRows} from './outline-table.js';
 import {configureFirstPage, positionGaruda} from './page-layout.js';
 /**
  * Pembentukan Word memakai profil contoh final. Pemeriksaan teks menghentikan ekspor jika isi tidak cocok.
@@ -505,11 +506,26 @@ async function buildWord({
             }
             if (item.node.localName === 'tbl') {
                 const trs = direct(item.node, 'tr');
+                const outlineRows=!annexStarted&&item.inlineStructure?outlineTableRows(item.node):null;
                 const isBoundaryTable = !annexStarted && trs.length && trs.every(tr => {
                     const cs = direct(tr, 'tc');
                     return cs.length === 4 && /^[a-z]\.$/i.test(norm(textOf(cs[0]))) && norm(textOf(cs[2])) === ':';
                 });
-                if (isBoundaryTable) {
+                if(outlineRows) {
+                    const indent=inAyat?3119:2552;
+                    const widths=[1134,284,annexWidth-indent-1418],table=layoutTable(widths,indent);
+                    body.appendChild(table);
+                    for(const cells of outlineRows) {
+                        const tr=we(d,'tr');table.appendChild(tr);
+                        cells.forEach((source,index)=>{
+                            const cell=we(d,'tc'),pr=we(d,'tcPr');
+                            pr.append(we(d,'tcW',{w:widths[index],type:'dxa'}),we(d,'vAlign',{val:'top'}));
+                            cell.appendChild(pr);tr.appendChild(cell);
+                            addParagraph(source,'body',{target:cell,flat:true,align:'left',before:0,removeNum:true});
+                        });
+                    }
+                    expected.push(blockText(table));
+                } else if (isBoundaryTable) {
                     const widths = [567, 3118, 426, 3260],
                         table = layoutTable(widths, 2552);
                     body.appendChild(table);
@@ -592,9 +608,9 @@ async function buildWord({
                 chapterTitleNext = 1;
                 definitions = false;
                 inAyat = false;
-                role = 'chapter';
+                role = annexStarted ? 'annexChapter' : 'chapter';
             } else if (chapterTitleNext && !item.list && !/^(?:Pasal|Bagia[nm]|Lampiran)\b/i.test(t) && (chapterTitleNext === 1 || (/[A-ZÀ-Ž]/.test(t) && t === t.toUpperCase()))) {
-                role = 'chapterTitle';
+                role = annexStarted ? 'annexChapterTitle' : 'chapterTitle';
                 chapterTitleNext = 2;
                 extra.before = 0;
             } else if (/^(?:Bagia[nm]\s+\S+|Paragraf\s+\d+[A-Za-z]?)$/i.test(t)) {
@@ -654,7 +670,7 @@ async function buildWord({
                 role = definitions ? 'definition' : 'list';
                 extra.before = 0;
             }
-            if (!['chapter','chapterTitle'].includes(role)) chapterTitleNext = false;
+            if (!['chapter','chapterTitle','annexChapter','annexChapterTitle'].includes(role)) chapterTitleNext = false;
             if (sectionTitleNext && !/^(?:Bagia[nm]\s+\S+|Paragraf\s+\d+[A-Za-z]?)$/i.test(t)) sectionTitleNext = false;
             if(row.sectionKind==='explanation' && explanationHeading) {
                 if(/^(?:I[.)]?\s*)?UMUM$/i.test(t)) explanationHeading=false;

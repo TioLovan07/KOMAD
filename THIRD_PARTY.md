@@ -25,3 +25,5 @@ KOMAD 1.3.1 additional local docx-preview changes: page-relative floating-image 
 Alpaq92/JSDoc, src/docToText.js, 0BSD. Pinned commit 821695a884e0c0bb8592a635d9524bb3e116cd67, https://github.com/Alpaq92/JSDoc. License: docs/vendor/legacy-doc-LICENSE.txt. Local change: preserve paragraph/list properties at cell endings; suppress marker-only paragraphs when all source text is struck/hidden in the OOXML adapter. No writer or sample document is bundled. The reader is browser-local and never sends document contents to a service. WMF/EMF and some shapes are not supported.
 
 Penyesuaian adapter DOC: pertahankan indent paragraf, rekonstruksi gridSpan dari batas koordinat tabel, dan pemulihan terbatas gambar raster mengambang pada sel identitas. Pembaca vendor tetap tidak menjamin seluruh shape/textbox DOC.
+
+KOMAD 1.3.7: pembaca DOC lokal meneruskan kedalaman tabel dan penanda sel/baris tabel bersarang (`sprmPItap`, `sprmPFInnerTableCell`, `sprmPFInnerTtp`) ke adapter OOXML. Adapter mempertahankan tabel di dalam sel; struktur yang tidak lengkap atau batas kolom yang tidak pasti ditolak. Lisensi dan atribusi pembaca asli tetap disertakan.

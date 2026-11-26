@@ -1117,6 +1117,16 @@ DRAFT_FORMAT.roles.annexBody = {
         {tag:'ind',attrs:{left:'0',right:'0',firstLine:'0'},children:[]}
     ]
 };
+// Annex chapters use the full printable width, independent of article indents.
+for (const role of ['annexChapter','annexChapterTitle']) {
+    DRAFT_FORMAT.roles[role]={tag:'pPr',attrs:{},children:[
+        {tag:'jc',attrs:{val:'center'},children:[]},
+        {tag:'ind',attrs:{left:'0',right:'0',firstLine:'0'},children:[]},
+        {tag:'keepNext',attrs:{val:'1'},children:[]}
+    ]};
+}
+DRAFT_FORMAT.before.annexChapter=480;
+DRAFT_FORMAT.before.annexChapterTitle=0;
 // Jabatan dan nama pada akhir lampiran menyesuaikan bidang tanda tangan potret.
 for (const child of DRAFT_FORMAT.roles.annex.children) {
     if (child.tag === 'ind') child.attrs = {
