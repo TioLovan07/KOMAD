@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {checkMissingAnnex} from '../docs/js/annex-audit.js';
+import {reconcileChapterMoves} from '../docs/js/chapter-moves.js';
+const p=text=>({text});
+const missing={rows:[{index:2,label:'Pasal 2',ps:[p('Dokumen tercantum dalam Lampiran yang merupakan bagian tidak terpisahkan.')]}],issues:[]};
+checkMissingAnnex(missing);assert.equal(missing.issues[0].kind,'missing-annex');assert.ok(!missing.issues[0].hard);
+missing.issues=[];missing.rows.push({label:'Lampiran',annexContent:true,ps:[p('LAMPIRAN')]});checkMissingAnnex(missing);assert.equal(missing.issues.length,0);
+const row={index:2,label:'BAB',useRight:false,ps:['BAB I','KETENTUAN UMUM'].map(p)};
+const dest={index:3,label:'Pasal 1',useRight:true,ps:['BAB I','KETENTUAN UMUM','Pasal 1','Definisi.'].map(p)};
+const m={rows:[row,dest],issues:[],decisions:[]};reconcileChapterMoves(m);assert.equal(row.ps.length,0);assert.equal(dest.ps.length,4);
+const source={...row,ps:['BAB I','JUDUL BERBEDA'].map(p)};reconcileChapterMoves({rows:[source,dest],issues:[],decisions:[]});assert.equal(source.ps.length,2);
+console.log('PASS: missing annex is deferrable; exact relocated chapter appears once; different headings are not silently removed.');

@@ -43,6 +43,11 @@ export function attachIssueLocations(documentModel) {
         let locations = [];
         if (issue.row && Number.isInteger(issue.blockIndex)) {
             locations=[makeLocation(issue.row,issue.blockIndex)];
+            if(issue.kind==='term') {
+                locations[0].word=issue.word;
+                locations[0].context=issue.sourceText.slice(Math.max(0,issue.start-60),issue.end+100);
+                locations[0].label+=' · Pasal '+issue.article+' · Frasa pada karakter '+(issue.start+1);
+            }
         } else if (issue.kind === 'source-gap') {
             locations = rowLocations(issue.row, block => /^Pasal\s/.test(norm(block.text)), {related:true});
             for (const candidate of issue.candidates) locations.push({

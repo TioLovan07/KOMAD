@@ -8,6 +8,7 @@ import {
 import {
     buildWord
 } from './word-builder.js';
+import {buildMatrix} from './matrix-builder.js';
 import {
     highlightIssue
 } from './issue-highlights.js';
@@ -50,7 +51,7 @@ export function schedulePreview() {
         if (serial !== renderSerial || model !== selected) return;
         try {
             const viewer = await awaitViewer();
-            const blob = await buildWord({
+            const blob = await (selected.mode==='draft-to-matrix'?buildMatrix:buildWord)({
                 allowPending: true
             });
             if (serial !== renderSerial || model !== selected) return;

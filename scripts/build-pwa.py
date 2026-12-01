@@ -10,8 +10,8 @@ import json
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs"
 TEMPLATE = ROOT / "scripts" / "service-worker.template.js"
-RELEASE = "1.3.7"
-BUILD = "20261126.1"
+RELEASE = "1.3.8"
+BUILD = "20261201.1"
 
 
 def main():

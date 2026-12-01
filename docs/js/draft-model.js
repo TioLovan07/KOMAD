@@ -11,6 +11,7 @@ import {
 import {
     model
 } from './state.js';
+import {replaceTermRange} from './defined-terms.js';
 
 function pending() {
     return model.issues.filter(x => !x.resolved);
@@ -62,6 +63,9 @@ function effectiveRows() {
         ...row,
         ps: row.ps.map((p, sourceBlockIndex) => {
             const node = p.node.cloneNode(true);
+            const targets=node.localName==='p'?[node]:nodes(node,'p');
+            const changes=model.issues.filter(i=>i.kind==='term'&&i.choice==='apply'&&i.row.index===row.index&&i.blockIndex===sourceBlockIndex).sort((a,b)=>b.start-a.start);
+            for(const issue of changes)if(targets[issue.paragraphIndex])replaceTermRange(targets[issue.paragraphIndex],issue.start,issue.end,issue.replacement);
             for (const issue of model.issues)
                 if (issue.kind === 'correction' && issue.choice === 'apply') replaceRuns(node, issue.word, issue.replacement);
             return {

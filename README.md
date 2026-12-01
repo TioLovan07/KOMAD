@@ -8,26 +8,29 @@
 
 Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi menjadi draft Word dengan format yang seragam. KOMAD membantu memindahkan rumusan, menelusuri bagian yang perlu diperiksa, dan mengurangi pekerjaan salin-tempel berulang.
 
-**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.7.md)
+**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.8.md)
 
 ## Fitur utama
 
+- **Draft menjadi matriks** — tabel landscape lima kolom; Rancangan Awal dan Hasil Penyempurnaan berisi salinan mandiri yang dapat diedit, Keterangan kosong. Setiap Pasal memiliki satu baris; judul BAB dapat dipindah ke baris Pasal. Lampiran hanya membawa judul/kepala dan tanda tangan yang tersedia.
+- **Istilah dari Pasal 1** — rekomendasi singkatan dan nama sebutan dibentuk dari definisi dokumen, ditampilkan per kemunculan pada isi Pasal berikutnya, tanpa kamus istilah permanen.
 - **Pembacaan matriks Word** — menerima DOCX serta DOC 97–2003 pada struktur yang didukung.
 - **Penyusunan rumusan** — mengolah hasil penyempurnaan, petunjuk “Tetap”, dan revisi sebagian yang sasarannya dapat dicocokkan dengan jelas.
 - **Pemeriksaan ejaan** — menampilkan dugaan typo dan rekomendasi dari kamus offline untuk dipilih pengguna.
 - **Catatan dengan lokasi** — menghubungkan bagian yang perlu diperiksa dengan sorotan pada pratinjau, disertai penjelasan dan tindakan.
 - **Warna sumber dipertahankan** — warna teks, sorotan dan arsiran rumusan terpilih tetap terlihat pada Word dan pratinjau.
+- **Jarak nomor Pasal** — Before 8 pt, After 0 pt, Single; isi pertama sesudahnya Before 0 pt.
 - **Draft dengan format seragam** — menata judul, Pasal, ayat, daftar, margin, serta halaman judul lampiran.
 - **Ekspor Word** — menghasilkan `Draft.docx` untuk pemeriksaan dan penyelesaian akhir.
 - **Penggunaan offline** — tersedia setelah seluruh aset aplikasi tersimpan dan status kesiapan offline terkonfirmasi.
 
 ## Cara menggunakan
 
-1. Buka aplikasi dan pilih file matriks Word.
+1. Pilih arah konversi **Matriks → Draft** atau **Draft → Matriks**, lalu pilih file Word DOCX atau DOC 97–2003.
    Jika nama kolom belum dikenali, cocokkan kolom dengan contoh isinya. Baris dengan sel gabungan tetap mengikuti posisi pada tabel.
 2. Periksa catatan, rekomendasi ejaan, dan bagian yang disorot pada pratinjau.
-3. Cocokkan rumusan draft dengan matriks sumber dan selesaikan bagian yang memerlukan kepastian.
-4. Unduh `Draft.docx`, lalu periksa dan lengkapi dokumen melalui Microsoft Word.
+3. Cocokkan isi hasil dengan sumber dan selesaikan catatan. Rekomendasi istilah diterapkan hanya pada kemunculan yang dipilih.
+4. Unduh `Draft.docx` atau `matriks.docx`, lalu periksa dan lengkapi di Microsoft Word. Pada matriks hasil, edit Hasil Penyempurnaan dan isi Keterangan secara manual.
 
 ## Pengolahan dokumen
 
@@ -37,9 +40,12 @@ Kata yang belum dikenali kamus belum tentu salah. Rekomendasi ejaan perlu diperi
 
 ## Batas dukungan
 
+- Draft → Matriks memerlukan judul Pasal yang dapat dikenali sebagai paragraf atau baris judul. Struktur yang belum jelas perlu dibandingkan dengan sumber. Tabel isi tetap berupa tabel Word di dalam sel; variasi tabel kompleks perlu diperiksa.
+- Definisi istilah harus memuat pasangan yang eksplisit menggunakan disingkat/disebut, diikuti adalah/merupakan pada Pasal 1. Pasangan yang bertentangan tidak dijadikan penggantian. Rekomendasi bukan keputusan substansi.
+
 - Variasi susunan tabel dan pengisian matriks dapat memengaruhi pembacaan. Struktur atau sasaran revisi yang belum jelas memerlukan perbaikan pada sumber.
 - DOC 97–2003 memiliki keterbatasan pada beberapa jenis gambar, bentuk, dan tabel kompleks. Gunakan DOCX bila tersedia.
-- Lampiran pada matriks utama mempertahankan kepala, judul khusus, isi dan penandatanganan sumber yang tersedia pada halaman potret terpisah. Data yang kosong tidak diisi otomatis. Tabel lampiran terpisah di luar matriks utama masih perlu digabungkan di Word; orientasi campuran belum dijamin.
+- Arah Matriks → Draft mempertahankan bagian lampiran yang memang tersedia pada matriks utama. Tanpa bagian lampiran, halaman lampiran tidak dibuat. Jika rumusan hanya menyebut lampiran yang belum tersedia, catatan dapat dipilih Diisi Nanti. Arah Draft → Matriks hanya membawa judul/kepala dan tanda tangan lampiran; isi rinci sengaja tidak dimasukkan. Data yang kosong tidak diisi otomatis. Tabel lampiran terpisah di luar matriks utama masih perlu digabungkan di Word; orientasi campuran belum dijamin.
 - Ketersediaan font dan aplikasi pembuka dokumen dapat memengaruhi pemenggalan halaman. Periksa isi dan tata letak akhir sebelum digunakan.
 
 ## Teknologi

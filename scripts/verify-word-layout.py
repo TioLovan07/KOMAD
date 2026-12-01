@@ -39,9 +39,10 @@ with ZipFile(sys.argv[1]) as archive:
         text="".join(t.text or "" for t in p.findall(".//w:t",ns)).strip()
         if re.fullmatch(r"Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)",text,re.I):
             spacing=p.find("w:pPr/w:spacing",ns)
-            assert spacing is not None and spacing.get("{"+W+"}after")=="240", "Article heading lacks 12 pt after-space"
+            assert spacing is not None and spacing.get("{"+W+"}after")=="0", "Article heading has extra after-space"
+            assert spacing.get("{"+W+"}before")=="160", "Article heading lacks 8 pt before-space"
             if index+1<len(paragraphs):
                 following=paragraphs[index+1].find("w:pPr/w:spacing",ns)
                 assert following is not None and following.get("{"+W+"}before")=="0", "Article body doubles heading gap"
             article_count+=1
-print("PASS: F4 portrait, 2.5 cm margins, first-page-only title space, single-spaced body; 12 pt article gap on",article_count,"headings.")
+print("PASS: F4 portrait, 2.5 cm margins, first-page-only title space, single-spaced body; 8 pt before / 0 pt after on",article_count,"headings.")

@@ -58,16 +58,21 @@ export async function prepareWordFile(file) {
         }
         return '<w:p><w:pPr>'+props.join('')+'</w:pPr>'+runs.join('')+'</w:p>';
     }
-    const rows=[];let cells=[],pending=[],skippedAnnex=false;
+    const rows=[],bodyParts=[];let cells=[],pending=[],skippedAnnex=false;
     const cellText=c=>c.map(p=>(p.runs||[]).map(r=>r.text||'').join('')).join(' ').replace(/\s+/g,' ').trim();
     for(const p of model.body) {
+        // Non-table paragraphs in a draft must not become the first cell of
+        // the next table. Nesting is supplied by the DOC reader, not guessed.
+        if(!p.tableDepth&&p.kind==='p'&&!cells.length&&!pending.length) {
+            bodyParts.push({paragraph:p});continue;
+        }
         pending.push(p);
         if(p.kind==='cell'||p.kind==='rowEnd'){cells.push(pending);pending=[];}
         if(p.kind==='rowEnd') {
             const expected=(p.tblw?.length||6)-1;
-            if(cells.length===expected)rows.push({cells,widths:p.tblw,shades:p.tblShd});
+            if(cells.length===expected){const row={cells,widths:p.tblw,shades:p.tblShd};rows.push(row);bodyParts.push({row});}
             else if(expected===5&&cells.length>10&&cells.slice(5,-5).every(c=>c.every(p=>(p.runs||[]).every(r=>!r.text?.trim()&&!r.image)))) {
-                rows.push({cells:cells.slice(0,5),widths:p.tblw},{cells:cells.slice(-5),widths:p.tblw});recoveredRows++;
+                const recovered=[{cells:cells.slice(0,5),widths:p.tblw},{cells:cells.slice(-5),widths:p.tblw}];rows.push(...recovered);bodyParts.push(...recovered.map(row=>({row})));recoveredRows++;
             } else throw Error('Struktur tabel DOC tidak pasti ('+cells.length+' sel, diharapkan '+expected+'). Simpan sebagai .docx melalui Word; aplikasi tidak menebak kolom.');
             cells=[];
         }
@@ -113,7 +118,13 @@ export async function prepareWordFile(file) {
         }
         return '<w:tr>'+row.cells.map((c,i)=>'<w:tc><w:tcPr>'+(row.shades?.[i]!=null?'<w:shd w:val="clear" w:fill="'+rgb(row.shades[i])+'"/>':'')+(spans[i]>1?'<w:gridSpan w:val="'+spans[i]+'"/>':'')+'</w:tcPr>'+cellBlocks(c,depth)+'</w:tc>').join('')+'</w:tr>';
     }
-    const body=rows.length?makeTable(rows,1)+pending.map(para).join(''):pending.map(para).join('');
+    let body='';
+    for(let i=0;i<bodyParts.length;) {
+        if(bodyParts[i].paragraph){body+=para(bodyParts[i].paragraph);i++;continue;}
+        let end=i+1;while(end<bodyParts.length&&bodyParts[end].row)end++;
+        body+=makeTable(bodyParts.slice(i,end).map(p=>p.row),1);i=end;
+    }
+    body+=pending.map(para).join('');
     const main='<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="'+W+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+body+'<w:sectPr><w:pgSz w:w="12191" w:h="18711"/><w:pgMar w:top="1417" w:left="1417" w:right="1417" w:bottom="1417"/></w:sectPr></w:body></w:document>';
     zip.file('word/document.xml',main);
     zip.file('word/_rels/document.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels.join('')+'</Relationships>');

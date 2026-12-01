@@ -1495,3 +1495,5 @@ dialog {
 .column-table-wrap table { border-collapse:collapse; width:100%; font-size:12px; }
 .column-table-wrap th,.column-table-wrap td { padding:10px; border:1px solid #d7e0eb; min-width:110px; vertical-align:top; white-space:normal; }
 #column-error { color:#a32917; }
+
+.conversion-switch{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 26px}.conversion-switch button{min-height:48px;padding:12px 22px;font-size:1rem;border:2px solid var(--navy,#123b61)}.conversion-switch button[aria-pressed="true"]{background:#123b61;color:#fff}.conversion-switch button[aria-pressed="false"]{background:#fff;color:#123b61}.conversion-switch button:focus-visible{outline:3px solid #cc9c43;outline-offset:3px}

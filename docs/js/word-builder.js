@@ -131,15 +131,10 @@ async function buildWord({
     if (!allowPending && pending().length) throw Error('Tentukan pilihan untuk semua catatan terlebih dahulu.');
     const selectedRows = effectiveRows();
     if(selectedRows.some(row=>row.ps.some(p=>keepInstruction(p)))) throw Error('Unduhan dihentikan: petunjuk Tetap/Tetsp belum berubah menjadi rumusan yang pasti.');
-    const isAnnex = row => row.label.toLowerCase() === 'lampiran';
+    const isAnnex = row => row.label.toLowerCase() === 'lampiran' && row.ps.length > 0;
     // Lampiran selalu berada sesudah pengundangan, walau baris matriks berbeda urutan.
     const annexRows = selectedRows.filter(isAnnex);
     const rows = [...selectedRows.filter(row => !isAnnex(row)), ...annexRows];
-    if (!annexRows.length) rows.push({
-        index: 'annex',
-        label: 'Lampiran',
-        ps: []
-    });
     const metadata = documentMetadata(selectedRows);
     const
         d = parse(xml(model.doc)),
@@ -625,7 +620,8 @@ async function buildWord({
                 definitions = false;
                 inAyat = false;
                 role = 'article';
-                extra.after = 240;
+                extra.before = 160;
+                extra.after = 0;
             } else if (/yang dimaksud dengan\s*:\s*$/i.test(t)) {
                 definitions = true;
                 role = 'definitionLead';

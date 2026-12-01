@@ -12,6 +12,7 @@ import {
     readMatrix
 } from './matrix-parser.js';
 import {chooseMatrixColumns} from './column-dialog.js';
+import {readDraft} from './draft-reader.js';
 import {
     pending,
     effectiveRows
@@ -33,6 +34,30 @@ import {
 
 let currentStage = 1;
 let importSerial = 0;
+let conversionMode='matrix-to-draft';
+
+function updateMode() {
+    const reverse=conversionMode==='draft-to-matrix';
+    document.querySelectorAll('[data-conversion]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.conversion===conversionMode)));
+    $('heading-1').textContent=reverse?'Dari draft, menjadi matriks peraturan.':'Dari matriks, menjadi draft peraturan.';
+    $('mode-description').textContent=reverse?'Pilih draft Word. Periksa susunan tabel, lalu unduh matriks yang dapat diedit.':'Pilih matriks hasil harmonisasi, periksa bagian yang ditandai dan kelengkapan isinya, lalu unduh draft Word.';
+    $('upload-title').textContent=reverse?'Mulai dengan file draft':'Mulai dengan file matriks';
+    $('pick').textContent=reverse?'Pilih File Draft Word':'Pilih File Matriks Word';
+    $('mode-tip').textContent=reverse?'Kedua kolom diisi dengan naskah yang sama. Edit kolom Hasil Penyempurnaan dan isi Keterangan di Word. Lampiran hanya memuat judul/kepala dan tanda tangan yang tersedia.':'Seluruh teks hitam dan merah pada kolom hasil digunakan. Jika kosong atau bertuliskan “Tetap”, rumusan awal digunakan sesuai bagian yang cocok.';
+    $('upload-hint').textContent=reverse?'Gunakan draft dengan judul BAB dan Pasal yang jelas. Spasi atau margin yang berbeda dapat dibaca.':'Siapkan matriks dengan kolom rumusan awal dan hasil penyempurnaan. Gunakan “Lihat Contoh” untuk mengenali susunannya.';
+    $('mode-tip-title').textContent=reverse?'Matriks siap disunting.':'Rumusan hasil diutamakan.';
+    $('step-pick').textContent=reverse?'Pilih draft':'Pilih matriks';
+    $('heading-pick-step').textContent=reverse?'01 / Pilih draft':'01 / Pilih matriks';
+    $('step-review').textContent=reverse?'Periksa matriks':'Periksa draft';
+    $('heading-review-step').textContent=reverse?'02 / Periksa matriks':'02 / Periksa draft';
+    $('preview-title').textContent=reverse?'Pratinjau matriks':'Pratinjau draft';
+    $('revise').textContent=reverse?'Ganti File Draft':'Ganti File Matriks';
+    $('result-ready').textContent=reverse?'Matriks siap disimpan':'Draft siap disimpan';
+    $('download').textContent=reverse?'Unduh Matriks Word':'Unduh Draft Word';
+    $('instruction-pick').textContent=reverse?'Pilih draft':'Pilih matriks';
+    $('instruction-review').textContent=reverse?'Periksa matriks':'Periksa draft';
+    $('instruction-pick-detail').textContent=reverse?'Pilih naskah peraturan yang akan disusun menjadi tabel matriks.':'Pilih file hasil harmonisasi yang akan disusun menjadi draft.';
+}
 
 function setStatus(message, error = false) {
     $('status').textContent = message;
@@ -64,10 +89,11 @@ function showStage(number) {
 function updateReadiness() {
     const count = model ? pending().length : 0;
     const ready = isDraftReady();
+    document.querySelectorAll('[data-conversion]').forEach(b=>b.disabled=!!model);
     $('to-download').disabled = !ready;
     $('download').disabled = !ready;
     $('count').textContent = String(count);
-    $('ready').textContent = !model ? '' : count ? count + ' catatan perlu ditangani sebelum unduhan.' : ready ? 'Seluruh catatan telah ditangani. Periksa draft, lalu lanjutkan ke unduhan.' : 'Menunggu seluruh halaman selesai ditampilkan…';
+    $('ready').textContent = !model ? '' : count ? count + ' catatan perlu ditangani sebelum unduhan.' : ready ? 'Seluruh catatan telah ditangani. Periksa hasil, lalu lanjutkan ke unduhan.' : 'Menunggu seluruh halaman selesai ditampilkan…';
     document.querySelector('[data-stage="2"]').disabled = !model;
     document.querySelector('[data-stage="3"]').disabled = !ready;
 }
@@ -75,13 +101,13 @@ function updateReadiness() {
 function renderDownloadSummary() {
     $('download-filename').textContent = model.filename;
     const remainingData = model.issues.filter(issue => issue.kind === 'advisory').length;
-    const correctionCount = model.issues.filter(issue => issue.kind === 'correction' && issue.choice === 'apply').length;
+    const correctionCount = model.issues.filter(issue => ['correction','term'].includes(issue.kind) && issue.choice === 'apply').length;
     const entries = [
         ['Status pemeriksaan', pending().length ? pending().length + ' catatan belum ditangani' : 'Seluruh catatan ditangani'],
-        ['Koreksi ejaan diterapkan', correctionCount + ' rekomendasi'],
+        ['Rekomendasi diterapkan', correctionCount + ' rekomendasi'],
         ['Tempat isian', remainingData ? 'Masih perlu dilengkapi sesuai sumber' : 'Tidak ada penanda kosong terdeteksi'],
-        ['Format dokumen', 'Bookman Old Style 12 pt · F4 potret · halaman pertama: teks 8 cm dari atas; halaman lanjutan dan sisi lain 2,5 cm'],
-        ['Lampiran', 'Bagian sumber yang tersedia diteruskan ke halaman potret di akhir; data kosong tetap perlu dilengkapi'],
+        ['Format dokumen', model.mode==='draft-to-matrix'?'Tabel lima kolom · landscape 33 × 21,6 cm · isi sel dapat diedit':'Bookman Old Style 12 pt · F4 potret · Pasal: Before 8 pt, After 0 pt · halaman pertama: teks 8 cm dari atas'],
+        ['Lampiran', model.mode==='draft-to-matrix'?'Hanya judul/kepala dan tanda tangan sumber; rincian isi tidak dimasukkan':model.rows.some(r=>r.annexContent)?'Bagian lampiran yang tersedia pada matriks diteruskan':'Tidak ada bagian lampiran pada matriks; halaman lampiran tidak dibuat'],
     ];
     $('download-summary').replaceChildren(...entries.map(([label, value]) => {
         const row = el('div', undefined, 'summary-row');
@@ -93,7 +119,7 @@ function renderDownloadSummary() {
 function renderDocument() {
     $('filename').textContent = model.name;
     const articleCount = effectiveRows().flatMap(row => row.ps).filter(block => /^Pasal\s+\d+[A-Za-z]?$/i.test(norm(block.text))).length;
-    $('stats').replaceChildren(...[model.rows.length + ' baris matriks', articleCount + ' pasal'].map(text => el('span', text)));
+    $('stats').replaceChildren(...[model.rows.length + (model.mode==='draft-to-matrix'?' baris keluaran':' baris matriks'), articleCount + ' pasal'].map(text => el('span', text)));
     renderReview(() => {
         clearDownloadLinks();
         renderDocument();
@@ -107,10 +133,11 @@ async function importMatrix(file) {
     if (!file) return;
     const serial = ++importSerial;
     $('pick').disabled = true;
-    setStatus('Membaca matriks dan memeriksa rumusan…');
+    setStatus(conversionMode==='draft-to-matrix'?'Membaca draft dan menyusun matriks…':'Membaca matriks dan memeriksa rumusan…');
+    document.querySelectorAll('[data-conversion]').forEach(b=>b.disabled=true);
     try {
         let nextModel;
-        try {nextModel=await readMatrix(file);}
+        try {nextModel=await (conversionMode==='draft-to-matrix'?readDraft:readMatrix)(file);}
         catch(error) {
             if(!error.columnChoices?.length)throw error;
             setStatus('Cocokkan kolom dengan contoh isi matriks.');
@@ -125,13 +152,13 @@ async function importMatrix(file) {
         setModel(nextModel);
         renderDocument();
         showStage(2);
-        setStatus('Matriks terbaca. Periksa catatan dan seluruh halaman draft.');
+        setStatus(conversionMode==='draft-to-matrix'?'Draft terbaca. Periksa susunan tabel dan seluruh halaman matriks.':'Matriks terbaca. Periksa catatan dan seluruh halaman draft.');
     } catch (error) {
         if (serial !== importSerial) return;
         // Draft yang sedang dikerjakan tetap tersedia jika unggahan revisi gagal.
-        setStatus('Matriks belum dapat diproses. ' + error.message, true);
+        setStatus('Dokumen belum dapat diproses. ' + error.message, true);
     } finally {
-        if (serial === importSerial) $('pick').disabled = false;
+        if (serial === importSerial) {$('pick').disabled = false;document.querySelectorAll('[data-conversion]').forEach(b=>b.disabled=!!model);}
     }
 }
 
@@ -157,6 +184,7 @@ function initializeHelp() {
     $('install-info').onclick = () => $('offline').showModal();
     document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close());
     $('try-example').onclick = async () => {
+        conversionMode='matrix-to-draft';updateMode();
         $('example-dialog').close();
         setStatus('Membuka matriks contoh…');
         try {
@@ -172,6 +200,7 @@ function initializeHelp() {
 }
 
 function initializeInterface() {
+    document.querySelectorAll('[data-conversion]').forEach(button=>button.onclick=()=>{conversionMode=button.dataset.conversion;updateMode();});
     $('pick').onclick = () => $('file').click();
     $('file').onchange = event => importMatrix(event.target.files[0]);
     $('revise').onclick = () => {
@@ -197,6 +226,7 @@ function initializeInterface() {
         }
     });
     initializeHelp();
+    updateMode();
     initializePreview();
     updateReadiness();
 }

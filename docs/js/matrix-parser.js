@@ -1,4 +1,7 @@
 import {materializeSourceColors} from './source-colors.js';
+import {checkDefinedTerms} from './defined-terms.js';
+import {checkMissingAnnex} from './annex-audit.js';
+import {reconcileChapterMoves} from './chapter-moves.js';
 import {keepInstruction} from './control-text.js';
 import {isAnnexInput,selectAnnexBlocks} from './annex-titles.js';
 import {documentMetadata} from './document-layout.js';
@@ -201,6 +204,7 @@ async function readMatrix(file, options = {}) {
             });
         }
     }
+    reconcileChapterMoves(m);
     let amendment = false, changeNumber = 0;
     for (const row of m.rows) for (const p of row.ps) {
         if (/^Pasal I$/i.test(norm(p.text))) amendment = true;
@@ -395,6 +399,8 @@ async function readMatrix(file, options = {}) {
     const sourceHasArticles=m.rows.some(row=>articleSections(row.left).length||articleSections(row.right).length);
     if(sourceHasArticles&&!m.rows.some(row=>articleSections(row.ps).length))throw Error('Pasal tersedia di matriks tetapi belum masuk ke draft. Periksa pemetaan kolom sebelum melanjutkan.');
     annotateLists(m);
+    checkMissingAnnex(m);
+    checkDefinedTerms(m);
     await checkSpelling(m);
     attachIssueLocations(m);
     return m;

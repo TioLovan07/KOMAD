@@ -1,5 +1,6 @@
 import {issueGuidance} from './issue-guidance.js';
 import { rememberWord, refreshSpelling } from './spell-check.js';
+import {refreshDefinedTerms} from './defined-terms.js';
 /** Kartu catatan, pilihan koreksi, dan navigasi lokasi. Tidak membentuk Word. */
 import {
     $,
@@ -34,8 +35,13 @@ function showLocation(issue, index) {
 export function renderReview(onChange) {
     attachIssueLocations(model);
     $('issues').replaceChildren();
-    const priority=issue=>issue.resolved?9:issue.hard?0:issue.kind==='source-gap'?1:issue.checkType==='sequence'||issue.checkType==='indent'?2:issue.kind==='correction'?3:4;
-    for (const issue of [...model.issues].sort((a,b)=>priority(a)-priority(b))) {
+    const ordered=model.mode==='draft-to-matrix'?model.rows:[...model.rows.filter(r=>!r.annexContent),...model.rows.filter(r=>r.annexContent)];
+    const rowOrder=new Map(ordered.map((row,i)=>[row.index,i]));
+    const position=issue=>{
+        const at=issue.locations.find(l=>Number.isInteger(l.rowIndex)&&Number.isInteger(l.blockIndex));
+        return at?[rowOrder.get(at.rowIndex)??at.rowIndex,at.blockIndex,issue.paragraphIndex??0,issue.start??at.sourceStart??0]:[Number.MAX_SAFE_INTEGER,0,0,0];
+    };
+    for (const issue of [...model.issues].sort((a,b)=>{const x=position(a),y=position(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]||x[3]-y[3]||a.id-b.id;})) {
         const card = el('article', undefined, 'panel note' + (issue.resolved ? ' done' : ''));
         card.id = 'issue-' + issue.id;
         const status = issue.resolved ? (issue.choice === 'remove' ? 'CATATAN DIKELUARKAN' : issue.choice === 'apply' ? 'REKOMENDASI DITERAPKAN' : issue.choice === 'keep' ? 'SESUAI MATRIKS' : 'SUDAH DIPERIKSA') : issue.hard ? 'PERLU KEPASTIAN' : 'PERLU DIPERIKSA';
@@ -62,7 +68,11 @@ export function renderReview(onChange) {
             if (choice) issue.choice = choice;
             onChange();
         };
-        if (issue.kind === 'correction') {
+        if(issue.kind==='term') {
+            card.append(el('div',issue.replacement,'recommendation-value'),action('Terapkan Rekomendasi',()=>resolve('apply')),action('Biarkan Sesuai Sumber',()=>resolve('keep'),'text small'));
+        } else if(issue.kind==='missing-annex') {
+            card.append(action('Diisi Nanti',()=>resolve('later'),'text small'));
+        } else if (issue.kind === 'correction') {
             const suggestions = issue.suggestions?.length ? issue.suggestions : [issue.replacement].filter(Boolean);
             const group = el('div', undefined, 'suggestion-group');
             group.append(el('span', 'Rekomendasi perbaikan', 'suggestion-label'));
@@ -112,6 +122,7 @@ export function renderReview(onChange) {
                 if(issue.choice!=='apply') issue.row.ps.splice(issue.insertAt,0,...issue.candidates.map(block=>({...block,node:block.node.cloneNode(true),list:block.list?{...block.list}:null})));
                 model.decisions.push('Baris '+issue.row.index+' · Pengguna memilih menambahkan rumusan awal yang belum terpetakan.');
                 issue.resolved=true;issue.choice='apply';
+                refreshDefinedTerms(selected);
                 await refreshSpelling(selected);
                 if(model===selected) onChange();
             }),action('Hasil Sudah Sesuai, Tanpa Tambahan',()=>resolve('keep'),'text small'));
@@ -151,5 +162,7 @@ export function renderReview(onChange) {
             (issue.choice === 'remove' ? 'Catatan dikeluarkan dari draft: ' : 'Catatan dipertahankan: ') +
             issue.row.ps[issue.blockIndex].text),
         ...model.issues.filter(issue => issue.kind === 'correction' && issue.choice).map(issue => issue.choice === 'apply' ? 'Diterapkan: “' + issue.word + '” menjadi “' + issue.replacement + '”.' : 'Dipertahankan: “' + issue.word + '” sesuai matriks.'),
+        ...model.issues.filter(issue=>issue.kind==='term'&&issue.choice).map(issue=>(issue.choice==='apply'?'Diterapkan':'Dipertahankan')+' · Pasal '+issue.article+': “'+issue.word+'”'+(issue.choice==='apply'?' → “'+issue.replacement+'”':'')),
+        ...model.issues.filter(issue=>issue.kind==='missing-annex'&&issue.choice==='later').map(()=> 'Lampiran yang belum tersedia akan diisi nanti; halaman lampiran tidak dibuat otomatis.'),
     ].map(text => el('p', text)));
 }

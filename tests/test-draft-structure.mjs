@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+globalThis.self=globalThis;
+const {groupDraft,annexFrame}=await import('../docs/js/draft-reader.js');
+const p=(text,extra={})=>({text,node:{localName:'p'},...extra});
+const rows=groupDraft(['PERATURAN GUBERNUR BALI','Menimbang:','a. perlu diatur.','Mengingat:','1. Undang-Undang.','MEMUTUSKAN:','Menetapkan:','PERATURAN GUBERNUR TENTANG CONTOH.','BAB I','KETENTUAN UMUM','Pasal 1','Definisi.','BAB II','PELAKSANAAN','Pasal 2','Isi.','Agar setiap orang mengetahuinya.','Ditetapkan di …','GUBERNUR BALI,','…','LAMPIRAN I','PERATURAN GUBERNUR BALI','NOMOR … TAHUN …','TENTANG','CONTOH','BAB I','ISI LAMPIRAN','…','GUBERNUR BALI,','NAMA'].map(p));
+assert.deepEqual(rows.filter(r=>/^Pasal/.test(r.label)).map(r=>r.label),['Pasal 1','Pasal 2']);
+assert.equal(rows.filter(r=>r.label==='BAB').length,2);
+const annex=rows.find(r=>r.annexContent),frame=annexFrame(annex.ps);
+assert.ok(frame.omitted>=3);assert.ok(!frame.ps.some(p=>p.text==='ISI LAMPIRAN'));assert.equal(frame.ps.at(-1).text,'NAMA');assert.ok(frame.ps.some(p=>p.text==='TENTANG'));
+assert.ok(!groupDraft([p('Pasal 1'),p('Definisi.'),p('Pasal 2'),p('Isi tercantum dalam Lampiran.')]).some(r=>r.annexContent));
+console.log('PASS: one article per row, separate chapter rows, title/signature-only annex and no invented annex from a reference.');

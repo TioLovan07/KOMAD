@@ -35,13 +35,13 @@ export function isDraftReady() {
 
 export function downloadWord() {
     if (!isDraftReady()) return;
-    saveBlob(model.outputBlob, 'Draft.docx');
-    $('status').textContent = 'Unduhan Word dimulai. Jika belum tersimpan, tekan Unduh Draft Word kembali.';
+    saveBlob(model.outputBlob, model.filename || 'Draft.docx');
+    $('status').textContent = 'Unduhan Word dimulai. Jika belum tersimpan, tekan tombol unduhan kembali.';
 }
 
 export function downloadReport() {
     if (!model) return;
-    const lines = ['CATATAN PENYUSUNAN DRAFT', model.name, 'KOMAD 1.3.7', '', 'KEPUTUSAN PENYUSUNAN', ...model.decisions, '', 'PEMERIKSAAN'];
+    const lines = ['CATATAN PENYUSUNAN DRAFT', model.name, 'KOMAD 1.3.8', '', 'KEPUTUSAN PENYUSUNAN', ...model.decisions, '', 'PEMERIKSAAN'];
     for (const issue of model.issues) {
         lines.push((!issue.resolved ? 'BELUM DIPERIKSA' : issue.choice === 'remove' ? 'CATATAN DIKELUARKAN' : issue.choice === 'apply' ? 'REKOMENDASI DITERAPKAN' : issue.choice === 'keep' ? 'SESUAI MATRIKS' : 'SUDAH DIPERIKSA') + ' · ' + issue.title, issue.message);
         for (const location of issue.locations || []) lines.push(location.label + ' · ' + location.context);
