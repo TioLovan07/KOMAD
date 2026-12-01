@@ -38,23 +38,30 @@ export function annexFrame(blocks) {
  return {ps:[...header,...(signature>=0?blocks.slice(signature):[])],omitted:blocks.slice(end+1,signature<0?blocks.length:signature).length,signatureMissing:signature<0};
 }
 export function groupDraft(blocks,doc) {
- const rows=[];let current=null,explanation=false;
- const start=label=>{current={index:rows.length+2,label,prefix:null,ps:[],left:[],right:[]};rows.push(current);};
+ const rows=[];let current=null,explanation=false,opening=true;
+ const start=(label,sectionKind)=>{current={index:rows.length+2,label,prefix:null,ps:[],left:[],right:[]};if(sectionKind)current.sectionKind=sectionKind;rows.push(current);};
  for(let i=0;i<blocks.length;i++) {
   let block=blocks[i],t=norm(block.text);
   if(annexStart(block,blocks.slice(i+1))){start('Lampiran');current.annexContent=true;}
   else if(/^PENJELASAN$/i.test(t)){start('Penjelasan');current.sectionKind='explanation';explanation=true;}
   else if(!explanation&&!current?.annexContent) {
    const section=t.match(/^(Menimbang|Mengingat|Menetapkan)\s*:?\s*/i);
-   if(section){start(section[1][0].toUpperCase()+section[1].slice(1).toLowerCase());current.prefix=current.label;if(t.length===section[0].length)continue;const raw=block.text.match(/^\s*(?:Menimbang|Mengingat|Menetapkan)\s*:?\s*/i);block=cropped(block,raw[0].length,block.text.length);}
-   else if(/^MEMUTUSKAN\s*:/i.test(t))start('Memutuskan');
+   if(section){opening=false;start(section[1][0].toUpperCase()+section[1].slice(1).toLowerCase());current.prefix=current.label;if(t.length===section[0].length)continue;const raw=block.text.match(/^\s*(?:Menimbang|Mengingat|Menetapkan)\s*:?\s*/i);block=cropped(block,raw[0].length,block.text.length);}
+   else if(/^MEMUTUSKAN\s*:/i.test(t)){opening=false;start('Memutuskan');}
    else if(/^Dengan Persetujuan Bersama$/i.test(t))start('Persetujuan Bersama');
-   else if(/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(t))start(t);
-   else if(block.node.localName==='p'&&/^BAB\s+(?:[IVXLCDM]+[A-Z]?|\d+)(?:\s|$)/i.test(t)&&!/^BAB\s+\S+\s*:/i.test(t))start('BAB');
+   else if(/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(t)){opening=false;start(t);}
+   else if(block.node.localName==='p'&&/^BAB\s+(?:[IVXLCDM]+[A-Z]?|\d+)(?:\s|$)/i.test(t)&&!/^BAB\s+\S+\s*:/i.test(t)){opening=false;start('BAB');}
    else if(block.node.localName==='p'&&/^(?:Bagian\s+\S+|Paragraf\s+\d+[A-Za-z]?)$/i.test(t))start(t);
-   else if(/^Agar setiap orang|^Ditetapkan di/i.test(t)&&current?.label!=='Penutup')start('Penutup');
+   else if(/^Ditetapkan\s+di\b/i.test(t)){opening=false;start('Penetapan');}
+   else if(/^Diundangkan\s+di\b/i.test(t)){opening=false;start('Pengundangan');}
+   else if(/^(?:BERITA|LEMBARAN)\s+(?:DAERAH|NEGARA)\b/i.test(t)){opening=false;start(t.match(/^(?:BERITA|LEMBARAN)\s+(?:DAERAH|NEGARA)/i)[0].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()));}
+   // The publication instruction follows the final article in the reference matrix.
+   else if(/^Agar setiap orang\b/i.test(t)&&!/^Pasal\s/i.test(current?.label||'')){opening=false;start('Penutup');}
+   else if(opening&&/^DENGAN RAHMAT TUHAN YANG MAHA ESA\b/i.test(t))start('Pembukaan','opening');
+   else if(opening&&current?.label==='Pembukaan'&&/^(?:Pj\.\s*)?(?:BUPATI|GUBERNUR|WALI\s*KOTA|PRESIDEN|MENTERI|KEPALA)\b/i.test(t))start('Jabatan Pembentuk','opening');
+   else if(opening&&/^(?:RANCANGAN|PERATURAN|KEPUTUSAN)(?:\s|$)/i.test(t)&&current?.label!=='Judul')start('Judul','opening');
   }
-  if(!current)start('Judul');
+  if(!current){const kop=!t||/^(?:(?:Pj\.\s*)?(?:BUPATI|GUBERNUR|WALI\s*KOTA|PRESIDEN|MENTERI|KEPALA)\b|PROVINSI\b)/i.test(t);start(kop?'Kop':'Judul','opening');}
   current.ps.push(block);
  }
  return rows.filter(r=>r.ps.length).map((r,i)=>({...r,index:i+2}));

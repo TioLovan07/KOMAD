@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-build="20261201.1">
+<html lang="id" data-build="20261201.3">
  <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width,initial-scale=1" name="viewport"/>
@@ -160,8 +160,8 @@
     <div class="content">
      <p aria-live="polite" class="status-message" id="status" role="status">
      </p>
-     <section aria-labelledby="heading-1" id="stage-1">
       <div class="conversion-switch" role="group" aria-label="Pilih arah konversi"><button type="button" data-conversion="matrix-to-draft" aria-pressed="true">Matriks → Draft</button><button type="button" data-conversion="draft-to-matrix" aria-pressed="false">Draft → Matriks</button></div>
+     <section aria-labelledby="heading-1" id="stage-1">
       <div class="section-head">
        <div>
         <div class="eyebrow" id="heading-pick-step" style="margin-bottom:12px">
@@ -458,6 +458,17 @@
     </footer>
    </main>
   </div>
+  <dialog aria-labelledby="switch-title" aria-describedby="switch-question switch-detail" id="switch-dialog">
+   <form method="dialog">
+    <h2 id="switch-title">Hasil belum diunduh</h2>
+    <p id="switch-question">Hasil pekerjaan terbaru belum diunduh. Apakah yakin ingin ganti fitur?</p>
+    <p id="switch-detail">Jika dilanjutkan, pekerjaan saat ini akan ditutup. Pilih Kembali untuk melanjutkan pemeriksaan atau mengunduh hasil terlebih dahulu.</p>
+    <div class="dialog-footer">
+     <button type="submit" value="cancel" autofocus="">Kembali</button>
+     <button type="submit" value="discard" class="primary">Ya, lanjutkan</button>
+    </div>
+   </form>
+  </dialog>
   <dialog aria-labelledby="column-title" id="column-dialog">
    <form method="dialog" id="column-form">
     <h2 id="column-title">Cocokkan kolom matriks</h2>

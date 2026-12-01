@@ -8,11 +8,14 @@
 
 Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi menjadi draft Word dengan format yang seragam. KOMAD membantu memindahkan rumusan, menelusuri bagian yang perlu diperiksa, dan mengurangi pekerjaan salin-tempel berulang.
 
-**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.8.md)
+**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.8-TAMBAHAN.md)
 
 ## Fitur utama
 
-- **Draft menjadi matriks** — tabel landscape lima kolom; Rancangan Awal dan Hasil Penyempurnaan berisi salinan mandiri yang dapat diedit, Keterangan kosong. Setiap Pasal memiliki satu baris; judul BAB dapat dipindah ke baris Pasal. Lampiran hanya membawa judul/kepala dan tanda tangan yang tersedia.
+- **Draft menjadi matriks** — tabel landscape lima kolom; Rancangan Awal dan Hasil Penyempurnaan berisi salinan mandiri yang dapat diedit, Keterangan kosong. Setiap Pasal dikelompokkan tersendiri; judul BAB dapat dipindah ke baris Pasal. Lampiran hanya membawa judul/kepala dan tanda tangan yang tersedia.
+- **Pembagian matriks** — Kop, Judul, Pembukaan, dan Jabatan Pembentuk terpisah serta bernomor. Mulai Menimbang, kolom No kosong. Penetapan, Pengundangan, dan Berita/Lembaran Daerah menjadi baris tersendiri. Judul dokumen juga dicantumkan di atas tabel berdasarkan naskah sumber.
+- **Font dan pergantian halaman matriks** — Bookman Old Style 12 pt. Judul Pasal dan awal isi ditahan bersama; isi panjang tetap dapat berlanjut. Satu kelompok Pasal dapat memakai baris lanjutan tanpa garis pemisah, dengan Materi dan Keterangan digabung vertikal. Sistem membacanya kembali sebagai satu bagian.
+- **Ganti fitur saat bekerja** — pilihan fitur tersedia pada seluruh tahap. Jika hasil Word terbaru belum diunduh, aplikasi meminta konfirmasi sebelum menutup pekerjaan; Kembali dan Escape mempertahankan pekerjaan. Revisi setelah unduhan memunculkan peringatan lagi.
 - **Istilah dari Pasal 1** — rekomendasi singkatan dan nama sebutan dibentuk dari definisi dokumen, ditampilkan per kemunculan pada isi Pasal berikutnya, tanpa kamus istilah permanen.
 - **Pembacaan matriks Word** — menerima DOCX serta DOC 97–2003 pada struktur yang didukung.
 - **Penyusunan rumusan** — mengolah hasil penyempurnaan, petunjuk “Tetap”, dan revisi sebagian yang sasarannya dapat dicocokkan dengan jelas.
@@ -31,6 +34,8 @@ Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi men
 2. Periksa catatan, rekomendasi ejaan, dan bagian yang disorot pada pratinjau.
 3. Cocokkan isi hasil dengan sumber dan selesaikan catatan. Rekomendasi istilah diterapkan hanya pada kemunculan yang dipilih.
 4. Unduh `Draft.docx` atau `matriks.docx`, lalu periksa dan lengkapi di Microsoft Word. Pada matriks hasil, edit Hasil Penyempurnaan dan isi Keterangan secara manual.
+
+Untuk mengganti arah konversi, tekan tombol fitur di atas area kerja. Konfirmasi diperlukan jika hasil terbaru belum diunduh. Memilih fitur yang sama mempertahankan dokumen. Unduhan catatan pemeriksaan bukan unduhan Word. Aplikasi mengetahui bahwa tombol unduh telah dijalankan; lokasi dan penyelesaian penyimpanan tetap mengikuti browser. Pekerjaan belum dipulihkan otomatis setelah ditutup.
 
 ## Pengolahan dokumen
 

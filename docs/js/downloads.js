@@ -36,6 +36,7 @@ export function isDraftReady() {
 export function downloadWord() {
     if (!isDraftReady()) return;
     saveBlob(model.outputBlob, model.filename || 'Draft.docx');
+    model.downloadedRevision = model.revision;
     $('status').textContent = 'Unduhan Word dimulai. Jika belum tersimpan, tekan tombol unduhan kembali.';
 }
 

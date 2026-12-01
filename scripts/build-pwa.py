@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs"
 TEMPLATE = ROOT / "scripts" / "service-worker.template.js"
 RELEASE = "1.3.8"
-BUILD = "20261201.1"
+BUILD = "20261201.3"
 
 
 def main():
@@ -21,6 +21,8 @@ def main():
     html=re.sub(r'(<html[^>]*)(>)', lambda m: re.sub(r' data-build="[^"]*"','',m[1])+' data-build="'+BUILD+'"'+m[2],html,count=1)
     html=re.sub(r'Versi [0-9]+\.[0-9]+\.[0-9]+(?:-experimental\.[0-9]+)?(?: · Build [0-9.]+)?','Versi '+RELEASE,html)
     index.write_bytes(html.encode('utf-8'))
+    pwa = SITE / 'pwa.js'
+    pwa.write_text(re.sub(r'(KOMAD|Versi) [0-9]+\.[0-9]+\.[0-9]+', lambda m: m[1]+' '+RELEASE, pwa.read_text(encoding='utf-8')), encoding='utf-8')
     # Daftar eksplisit: file sementara dan unggahan pengguna tidak ikut cache.
     assets = [
         "index.html", "style.css", "viewer.html", "viewer.js",

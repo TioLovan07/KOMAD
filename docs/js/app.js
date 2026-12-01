@@ -6,7 +6,8 @@ import {
 } from './xml.js';
 import {
     model,
-    setModel
+    setModel,
+    hasUndownloadedWork
 } from './state.js';
 import {
     readMatrix
@@ -89,7 +90,6 @@ function showStage(number) {
 function updateReadiness() {
     const count = model ? pending().length : 0;
     const ready = isDraftReady();
-    document.querySelectorAll('[data-conversion]').forEach(b=>b.disabled=!!model);
     $('to-download').disabled = !ready;
     $('download').disabled = !ready;
     $('count').textContent = String(count);
@@ -134,7 +134,6 @@ async function importMatrix(file) {
     const serial = ++importSerial;
     $('pick').disabled = true;
     setStatus(conversionMode==='draft-to-matrix'?'Membaca draft dan menyusun matriks…':'Membaca matriks dan memeriksa rumusan…');
-    document.querySelectorAll('[data-conversion]').forEach(b=>b.disabled=true);
     try {
         let nextModel;
         try {nextModel=await (conversionMode==='draft-to-matrix'?readDraft:readMatrix)(file);}
@@ -158,7 +157,7 @@ async function importMatrix(file) {
         // Draft yang sedang dikerjakan tetap tersedia jika unggahan revisi gagal.
         setStatus('Dokumen belum dapat diproses. ' + error.message, true);
     } finally {
-        if (serial === importSerial) {$('pick').disabled = false;document.querySelectorAll('[data-conversion]').forEach(b=>b.disabled=!!model);}
+        if (serial === importSerial) $('pick').disabled = false;
     }
 }
 
@@ -174,6 +173,27 @@ function resetDocument() {
     showStage(1);
 }
 
+function confirmDiscard(action) {
+    if(!hasUndownloadedWork())return Promise.resolve(true);
+    const dialog=$('switch-dialog');
+    if(dialog.open)return Promise.resolve(false);
+    $('switch-question').textContent='Hasil pekerjaan terbaru belum diunduh. Apakah yakin ingin '+action+'?';
+    dialog.returnValue='';
+    return new Promise(resolve=>{
+        dialog.onclose=()=>{dialog.onclose=null;resolve(dialog.returnValue==='discard');};
+        dialog.showModal();
+    });
+}
+
+async function changeMode(nextMode) {
+    if(nextMode===conversionMode)return;
+    if(!await confirmDiscard('ganti fitur'))return;
+    resetDocument();
+    conversionMode=nextMode;
+    updateMode();
+    setStatus(nextMode==='draft-to-matrix'?'Fitur Draft → Matriks dipilih. Silakan pilih file draft.':'Fitur Matriks → Draft dipilih. Silakan pilih file matriks.');
+}
+
 function initializeHelp() {
     $('help').onclick = () => $('guide').showModal();
     $('example').onclick = () => $('example-dialog').showModal();
@@ -184,6 +204,8 @@ function initializeHelp() {
     $('install-info').onclick = () => $('offline').showModal();
     document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close());
     $('try-example').onclick = async () => {
+        if(!await confirmDiscard('membuka contoh'))return;
+        resetDocument();
         conversionMode='matrix-to-draft';updateMode();
         $('example-dialog').close();
         setStatus('Membuka matriks contoh…');
@@ -200,14 +222,14 @@ function initializeHelp() {
 }
 
 function initializeInterface() {
-    document.querySelectorAll('[data-conversion]').forEach(button=>button.onclick=()=>{conversionMode=button.dataset.conversion;updateMode();});
+    document.querySelectorAll('[data-conversion]').forEach(button=>button.onclick=()=>changeMode(button.dataset.conversion));
     $('pick').onclick = () => $('file').click();
     $('file').onchange = event => importMatrix(event.target.files[0]);
     $('revise').onclick = () => {
         $('file').value = '';
         $('file').click();
     };
-    $('new-doc').onclick = resetDocument;
+    $('new-doc').onclick = async () => {if(await confirmDiscard('mulai dokumen baru'))resetDocument();};
     $('to-download').onclick = () => showStage(3);
     $('back-review').onclick = () => showStage(2);
     $('download').onclick = downloadWord;
@@ -220,7 +242,7 @@ function initializeInterface() {
     };
     document.addEventListener('komad:preview-state', updateReadiness);
     window.addEventListener('beforeunload', event => {
-        if (model) {
+        if (hasUndownloadedWork()) {
             event.preventDefault();
             event.returnValue = '';
         }

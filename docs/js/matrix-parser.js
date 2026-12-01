@@ -15,6 +15,7 @@ import { missingSourceBlocks } from './source-coverage.js';
 import { missingArticles } from './article-integrity.js';
 import { replacementMatches } from './draft-model.js';
 import { checkSpelling } from './spell-check.js';
+import {matrixArticleRows} from './article-lead.js';
 import {
     SPELLING_CORRECTIONS,
     isEditorialInstruction
@@ -127,7 +128,7 @@ async function readMatrix(file, options = {}) {
     });
     const leftState = new Map(),
         rightState = new Map(),
-        rs = direct(table, 'tr');
+        rs = matrixArticleRows(table);
     m.decisions.push('Kolom dikenali: awal ' + (cols.awal + 1) + ', hasil ' + (cols.hasil + 1) + (cols.ket >= 0 ? ', keterangan ' + (cols.ket + 1) : '; tanpa kolom keterangan') + '.');
     for (let i = header + 1; i < rs.length; i++) {
         const cs = matrixCells(rs[i]),
