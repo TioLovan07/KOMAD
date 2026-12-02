@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 globalThis.self=globalThis;
 const {groupDraft,annexFrame}=await import('../docs/js/draft-reader.js');
-const {matrixRowNumbers,matrixHeadingLines}=await import('../docs/js/matrix-layout.js');
+const {matrixRowNumbers,matrixHeadingLines,matrixMaterialLabels}=await import('../docs/js/matrix-layout.js');
 const p=(text,extra={})=>({text,node:{localName:'p'},...extra});
 const rows=groupDraft(['PERATURAN GUBERNUR BALI','Menimbang:','a. perlu diatur.','Mengingat:','1. Undang-Undang.','MEMUTUSKAN:','Menetapkan:','PERATURAN GUBERNUR TENTANG CONTOH.','BAB I','KETENTUAN UMUM','Pasal 1','Definisi.','BAB II','PELAKSANAAN','Pasal 2','Isi.','Agar setiap orang mengetahuinya.','Ditetapkan di …','GUBERNUR BALI,','…','LAMPIRAN I','PERATURAN GUBERNUR BALI','NOMOR … TAHUN …','TENTANG','CONTOH','BAB I','ISI LAMPIRAN','…','GUBERNUR BALI,','NAMA'].map(p));
 assert.deepEqual(rows.filter(r=>/^Pasal/.test(r.label)).map(r=>r.label),['Pasal 1','Pasal 2']);
@@ -18,4 +18,9 @@ assert.ok(segmented.find(r=>r.label==='Pasal 2').ps.some(p=>p.text==='Agar setia
 assert.deepEqual(segmented.flatMap(r=>r.ps.map(p=>p.text)),source.filter(t=>!['Menimbang:','Mengingat:','Menetapkan:'].includes(t)));
 assert.deepEqual(matrixRowNumbers(groupDraft(['PERATURAN GUBERNUR BALI','Pasal 1','Isi.','Pasal 2','Isi.'].map(p))),['1','','']);
 assert.deepEqual(matrixRowNumbers(groupDraft(['Pasal 1','Isi.'].map(p))),['']);
+const referenceLabels=matrixMaterialLabels(segmented);
+assert.deepEqual(referenceLabels,['Kop','Judul','Pembukaan','','Menimbang :','Mengingat :','','Menetapkan :','','','','','']);
+const closing=[{label:'Pasal 1',ps:[p('Pasal 1'),p('Definisi.')]},{label:'Pasal 6',ps:[p('Pasal 6'),p('Peraturan Bupati ini mulai berlaku pada tanggal diundangkan.')]},...['I','II','III','IV'].map(n=>({label:'Lampiran',annexContent:true,ps:[p('LAMPIRAN '+n)]}))];
+assert.deepEqual(matrixMaterialLabels(closing),['','Ketentuan Penutup','Lampiran','','','']);
+assert.deepEqual(matrixMaterialLabels([{label:'BAB',ps:[p('BAB I')]},{label:'BAB',ps:[p('BAB II')]}]),['Batang Tubuh','']);
 console.log('PASS: opening/closing segmentation, opening-only numbers, source-derived heading, content conservation, chapters and annex handling.');

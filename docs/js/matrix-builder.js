@@ -3,7 +3,7 @@ import {parse,xml,nodes,direct,we,property,val,norm,textOf} from './xml.js';
 import {matrixInlineDrawings,matrixManualMarker,matrixStripLeading} from './matrix-reader.js';
 import {model} from './state.js';
 import {effectiveRows,pending} from './draft-model.js';
-import {matrixRowNumbers,matrixHeadingLines} from './matrix-layout.js';
+import {matrixRowNumbers,matrixHeadingLines,matrixMaterialLabels} from './matrix-layout.js';
 import {splitArticleContents} from './article-lead.js';
 const widths=[600,2100,5670,5670,1800];
 export async function buildMatrix({allowPending=false}={}) {
@@ -65,7 +65,7 @@ export async function buildMatrix({allowPending=false}={}) {
   if(node.localName==='tbl')fit(node,widths[2]-160);else for(const t of direct(node,'tbl'))fit(t,widths[2]-160);
   return node;
  }
- const rows=effectiveRows(),numbers=matrixRowNumbers(rows),heading=matrixHeadingLines(rows);
+ const rows=effectiveRows(),numbers=matrixRowNumbers(rows),labels=matrixMaterialLabels(rows),heading=matrixHeadingLines(rows);
  heading.forEach((text,i)=>{const p=plain(text);compact(p);const pp=direct(p,'pPr')[0];property(pp,'jc',{val:'center'});property(pp,'spacing',{before:text==='TENTANG'?120:0,after:i===heading.length-1?240:text==='TENTANG'?120:0,line:240,lineRule:'auto'});property(pp,'keepNext',{val:1});body.appendChild(p);});
  const table=we(d,'tbl'),pr=we(d,'tblPr');pr.append(we(d,'tblW',{w:15840,type:'dxa'}),borderSet('tblBorders'),we(d,'tblLayout',{type:'fixed'}));
  const margin=we(d,'tblCellMar');for(const side of ['top','left','bottom','right'])margin.appendChild(we(d,side,{w:80,type:'dxa'}));pr.appendChild(margin);table.appendChild(pr);
@@ -74,7 +74,7 @@ export async function buildMatrix({allowPending=false}={}) {
  makeRow(['No','Materi','Rancangan Awal','Hasil Penyempurnaan','Keterangan'].map(t=>{const p=plain(t),pr=we(d,'pPr');pr.appendChild(we(d,'jc',{val:'center'}));p.insertBefore(pr,p.firstChild);compact(p);return [p];}),true);
  for(const [i,row] of rows.entries()) {
   const clones=column=>row.ps.map((block,j)=>{const node=normalize(block.node.cloneNode(true),block,row,j);if(column==='hasil'){const target=node.localName==='p'?node:nodes(node,'p')[0];if(target){const id=bookmark++,start=we(d,'bookmarkStart',{id,name:'p3h_'+row.index+'_'+j}),end=we(d,'bookmarkEnd',{id});target.insertBefore(start,direct(target,'r')[0]||null);target.appendChild(end);}}return node;});
-  const no=plain(numbers[i]),label=plain(row.label==='BAB'?norm(row.ps[0]?.text||'BAB'):row.label),note=plain('');[no,label,note].forEach(p=>compact(p));
+  const no=plain(numbers[i]),label=plain(labels[i]),note=plain('');[no,label,note].forEach(p=>compact(p));
   const contents=[[no],[label],clones('awal'),clones('hasil'),[note]];
   const parts=!row.annexContent&&splitArticleContents(contents,{key:String(row.index),nextBookmark:()=>bookmark++,blank:()=>{const p=plain('');compact(p);return p;}});
   if(parts?.tail){makeRow(parts.lead,false,true,'restart');makeRow(parts.tail,false,false,'continue');}

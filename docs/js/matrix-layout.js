@@ -7,6 +7,22 @@ export function matrixRowNumbers(rows) {
     });
 }
 
+/** Material labels follow the reference matrix rather than repeating every heading. */
+export function matrixMaterialLabels(rows) {
+    const lastArticle=rows.findLastIndex(row=>/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(row.label||'')&&!row.annexContent&&row.sectionKind!=='explanation');
+    let annex=false,body=false;
+    return rows.map((row,index)=>{
+        const label=row.label||'';
+        if(row.annexContent||label==='Lampiran'){const value=annex?'':'Lampiran';annex=true;return value;}
+        if(['Kop','Judul','Pembukaan'].includes(label))return label;
+        if(/^(Menimbang|Mengingat|Menetapkan)$/i.test(label))return label+' :';
+        if(index===lastArticle&&row.ps?.some(p=>/^Peraturan\b.*\bmulai berlaku\b/i.test((p.text||'').replace(/\s+/g,' '))))return 'Ketentuan Penutup';
+        if(label==='BAB'){const value=body?'':'Batang Tubuh';body=true;return value;}
+        if(row.sectionKind==='explanation'&&label==='Penjelasan')return 'Penjelasan';
+        return '';
+    });
+}
+
 export function matrixHeadingLines(rows) {
     const title=rows.find(row=>row.label==='Judul'&&row.sectionKind==='opening');
     const lines=(title?.ps||[]).filter(p=>p.node.localName==='p').map(p=>p.text.replace(/\s+/g,' ').trim()).filter(Boolean);

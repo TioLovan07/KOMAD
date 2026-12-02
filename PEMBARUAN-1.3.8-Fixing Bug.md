@@ -21,4 +21,11 @@ Panduan pembaruan melalui CMD tersedia dalam PANDUAN_GITHUB.md. Jalankan pull se
 
 Judul Pasal dan awal isi ditempatkan dalam bagian pendek yang tidak dipotong antarhalaman. Sisa isi tetap dapat mengalir ke halaman berikutnya. Kelompok Pasal memakai baris lanjutan tanpa garis horizontal di antara kedua bagian; Materi dan Keterangan tetap satu sel gabungan. Aplikasi membaca kembali kelompok tersebut sebagai satu Pasal dan menyambung kembali paragraf panjang yang dibagi untuk keperluan tampilan. Semua isi tetap berupa teks Word yang dapat diedit.
 
-Versi produk tetap 1.3.8. Build 20261201.3 dan sidik aset membedakan pembaruan cache. Nomor versi pada panel kesiapan offline dan catatan unduhan disamakan dengan versi aplikasi. Deskripsi commit siap digunakan melalui DESKRIPSI_COMMIT.txt.
+Versi produk tetap 1.3.8. Build 20261201.4 dan sidik aset membedakan pembaruan cache. Nomor versi pada panel kesiapan offline dan catatan unduhan disamakan dengan versi aplikasi. Deskripsi commit siap digunakan melalui DESKRIPSI_COMMIT.txt.
+
+
+## Perbaikan pratinjau dan kolom Materi
+
+Pratinjau memisahkan sel gabungan vertikal menjadi posisi kolom tetap sebelum tabel dibagi ke halaman. Paragraf bernomor yang berlanjut mendapat ruang nomor kosong agar teks lanjutan tetap berada pada kolom isi. Kepala tabel diulang pada halaman berikutnya. Sel gabungan pada file Word tetap dipertahankan.
+
+Materi mengikuti contoh tanggapan: Kop, Judul, dan Pembukaan tetap berlabel; nama jabatan, MEMUTUSKAN, Pasal biasa, penetapan, pengundangan, serta Berita/Lembaran Daerah tidak diberi label tambahan. Menimbang, Mengingat, dan Menetapkan memakai titik dua. Ketentuan Penutup dicantumkan pada Pasal terakhir yang menyatakan mulai berlaku. Lampiran hanya dilabeli pada lampiran pertama. Bila sumber menggunakan BAB, Batang Tubuh ditandai sekali pada BAB pertama. Nomor tetap hanya 1–4 pada pembukaan.

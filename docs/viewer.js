@@ -32,7 +32,7 @@ window.renderDraft = async function(buffer) {
         ignoreFonts: false,
         breakPages: true,
         paginate: true,
-        beforePaginate: stabilizeNumberedPreview,
+        beforePaginate: preparePreview,
         experimental: true,
         renderHeaders: true,
         renderFooters: true,
@@ -260,6 +260,29 @@ window.addEventListener('scroll', hideTooltip);
 /** Preview only: keep the label outside the justified text area.
  * Range extraction preserves inline italics, bookmarks and exact textContent.
  */
+function preparePreview() {
+    // HTML rowSpan cannot cross page tables. Give each matrix continuation its
+    // own empty grid cells before pagination; exported Word merges stay intact.
+    for (const table of pages.querySelectorAll('article table')) {
+        const rows=Array.from(table.rows),head=rows[0]&&Array.from(rows[0].cells);
+        if(!head||head.length!==5||!/^No$/i.test(head[0].textContent.trim())||!/Rancangan Awal/i.test(head[2].textContent)||!/Hasil Penyempurnaan/i.test(head[3].textContent))continue;
+        table.dataset.matrix='true';
+        table.style.tableLayout='fixed';
+        const ends=[];
+        rows.forEach((row,index)=>{
+            let column=0;
+            for(const cell of Array.from(row.cells)){
+                const width=cell.colSpan||1,span=cell.rowSpan||1;
+                cell.dataset.gridColumn=String(column);
+                if(span>1){for(let k=0;k<width;k++)ends[column+k]=index+span-1;cell.rowSpan=1;}
+                else if(cell.style.display==='none'&&ends[column]>=index){cell.style.removeProperty('display');cell.rowSpan=1;}
+                column+=width;
+            }
+        });
+    }
+    stabilizeNumberedPreview();
+}
+
 function stabilizeNumberedPreview() {
     for (const p of pages.querySelectorAll('article p')) {
         if (p.querySelector(':scope > .preview-marker')) continue;

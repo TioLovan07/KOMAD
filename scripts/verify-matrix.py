@@ -26,14 +26,14 @@ with ZipFile(sys.argv[1]) as archive:
     number = 0
     for row in rows[1:]:
         cells = row.findall('w:tc', NS)
-        label = text(cells[1]).strip()
-        if label not in ['Kop', 'Judul', 'Pembukaan', 'Jabatan Pembentuk']:
+        value = text(cells[0]).strip()
+        if not value:
             opening = False
         if opening:
             number += 1
-            assert text(cells[0]) == str(number)
+            assert value == str(number)
         else:
-            assert not text(cells[0]).strip(), 'Numbering must stop after the opening rows'
+            assert not value, 'Numbering must stop after the opening rows'
     size = doc.find("w:body/w:sectPr/w:pgSz", NS)
     assert size.get("{"+W+"}orient") == "landscape"
     assert size.get("{"+W+"}w") == "18720"

@@ -2244,6 +2244,9 @@
 					case "tblHeader":
 						row.isHeader = globalXmlParser.boolAttr(c, "val");
 						break;
+					case "cantSplit":
+						row.cantSplit = globalXmlParser.boolAttr(c, "val", true);
+						break;
 					case "gridBefore":
 						row.gridBefore = globalXmlParser.intAttr(c, "val");
 						break;
@@ -3674,7 +3677,10 @@ section.${c}>footer { z-index: 1; }
 			children.push(...this.renderElements(elem.children));
 			if (elem.gridAfter) children.push(this.renderTableCellPlaceholder(elem.gridAfter));
 			this.currentCellPosition.row++;
-			return this.toHTML(elem, ns.html, "tr", children);
+			const row = this.toHTML(elem, ns.html, "tr", children);
+			if (elem.isHeader) row.dataset.repeatHeader = 'true';
+			if (elem.cantSplit) row.dataset.cantSplit = 'true';
+			return row;
 		}
 		renderTableCellPlaceholder(colSpan) {
 			return this.h({
@@ -4011,7 +4017,7 @@ section.${c}>footer { z-index: 1; }
 	* usefully be split here.
 	*/
 	function splitBlock(block, bottomLimit, className) {
-		if (block.tagName === "TABLE") return splitTable(block, bottomLimit);
+		if (block.tagName === "TABLE") return splitTable(block, bottomLimit, className);
 		const pos = findTextSplitOffset(block, bottomLimit);
 		if (pos === "allfit") return "allfit";
 		if (pos === null) return null;
@@ -4019,17 +4025,23 @@ section.${c}>footer { z-index: 1; }
 		tail.classList.add(`${className}-continuation`);
 		return tail;
 	}
-	function splitTable(table, bottomLimit) {
-        const rows = Array.from(table.rows).filter(row => row.parentElement.tagName !== 'THEAD');
+	function splitTable(table, bottomLimit, className) {
+        const allRows = Array.from(table.rows);
+        const headers = allRows.filter(row => row.dataset.repeatHeader === 'true' || row.parentElement.tagName === 'THEAD');
+        const rows = allRows.filter(row => !headers.includes(row));
         const index = rows.findIndex(row => row.getBoundingClientRect().bottom > bottomLimit);
         if (index < 0) return "allfit";
         const tail = table.cloneNode(false);
         const cols = table.querySelector(':scope > colgroup');
         if (cols) tail.appendChild(cols.cloneNode(true));
         const tbody = document.createElement('tbody'); tail.appendChild(tbody);
+        for(const header of headers){const clone=header.cloneNode(true);clone.dataset.repeatClone='true';tbody.appendChild(clone);}
         const row = rows[index];
         const splitPoints = Array.from(row.cells).map(cell => findTextSplitOffset(cell, bottomLimit));
-        const canSplit = splitPoints.some(point => point && point !== 'allfit');
+        const section=table.closest('section'),style=section&&getComputedStyle(section);
+        const pageRoom=style?parseFloat(style.minHeight)-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom):0;
+        const protectedRow=row.dataset.cantSplit==='true'&&row.getBoundingClientRect().height<=pageRoom-FIT_EPSILON;
+        const canSplit = !protectedRow && splitPoints.some(point => point && point !== 'allfit');
         if (canSplit) {
             const continuation = row.cloneNode(false);
             Array.from(row.cells).forEach((cell, i) => {
@@ -4043,7 +4055,7 @@ section.${c}>footer { z-index: 1; }
                 }
                 if (!cell.children.length) cell.appendChild(document.createElement('p'));
                 const first = remaining.querySelector('p');
-                if (first) first.style.marginTop = '0pt';
+                if (first) {first.style.marginTop = '0pt';if(point&&point!=='allfit')first.classList.add(`${className}-continuation`);}
                 continuation.appendChild(remaining);
             });
             tbody.appendChild(continuation);
@@ -4116,6 +4128,15 @@ section.${c}>footer { z-index: 1; }
         }
         tail.style.textIndent = '0pt';
         tail.style.marginTop = '0pt';
+        // Range.extractContents clones ancestor grids but omits the marker
+        // preceding the split. Restore empty grid slots, never duplicate text.
+        const paragraphs=tail.tagName==='P'?[tail]:Array.from(tail.querySelectorAll('p'));
+        for(const p of paragraphs){
+            if(p.style.display!=='grid'||!p.querySelector(':scope > .preview-content'))continue;
+            if(!p.querySelector(':scope > .preview-marker')){const marker=document.createElement('span');marker.className='preview-marker';p.prepend(marker);}
+            if(p.classList.contains('preview-outline')&&!p.querySelector(':scope > .preview-colon')){const colon=document.createElement('span');colon.className='preview-colon';p.insertBefore(colon,p.querySelector(':scope > .preview-content'));}
+            p.style.textIndent='0pt';
+        }
         return tail;
     }
 
