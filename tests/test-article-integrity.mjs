@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {missingArticles} from '../docs/js/article-integrity.js';
+import {missingArticles,markExplanationRows} from '../docs/js/article-integrity.js';
 const sections=ps=>ps.filter(p=>/^Pasal \d+$/.test(p.text)).map(p=>({num:p.text.split(' ')[1]}));
 const ps=(...items)=>items.map(text=>({text}));
 const rows=[
@@ -17,3 +17,9 @@ assert.deepEqual(changed[0].missing,['14']);
 assert.deepEqual(changed[0].resultTargets,['15']);
 assert.equal(missingArticles(rows.slice(0,1),sections)[0].resultTargets,undefined);
 console.log('PASS: explicit amendment target differences are distinguished from actually absent articles.');
+const explanations=[{ps:ps('Pasal 1','Norma utama.')},{ps:ps('PENJELASAN','I. UMUM')},{ps:ps('II. PASAL DEMI PASAL','Pasal 1','Cukup jelas.')},{ps:ps('LAMPIRAN I'),annexContent:true}];
+markExplanationRows(explanations);
+assert.equal(explanations[0].sectionKind,undefined);
+assert.equal(explanations[1].sectionKind,'explanation');
+assert.equal(explanations[2].sectionKind,'explanation');
+assert.equal(explanations[3].sectionKind,undefined);

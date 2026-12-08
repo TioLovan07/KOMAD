@@ -12,7 +12,7 @@ import {selectCompleteArticle} from './article-replacement.js';
 import {prepareWordFile} from './legacy-import.js';
 import {experimentalSelect} from './merge-rumusan.js';
 import { missingSourceBlocks } from './source-coverage.js';
-import { missingArticles } from './article-integrity.js';
+import { missingArticles,markExplanationRows } from './article-integrity.js';
 import { replacementMatches } from './draft-model.js';
 import { checkSpelling } from './spell-check.js';
 import {matrixArticleRows} from './article-lead.js';
@@ -286,6 +286,7 @@ async function readMatrix(file, options = {}) {
             hard: true
         });
     }
+    markExplanationRows(m.rows);
     for (const {row, missing, resultTargets} of missingArticles(m.rows.filter(row=>row.sectionKind!=='explanation'), articleSections)) {
         addIssue(m, {
             kind: 'review', row,

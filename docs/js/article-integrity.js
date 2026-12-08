@@ -20,3 +20,14 @@ export function missingArticles(rows, sections) {
         return [{row, missing:[...new Set(missing)], ...(resultTargets.length ? {resultTargets} : {})}];
     });
 }
+
+/** Explanation text can span several matrix rows, including an unlabeled
+ * PASAL DEMI PASAL continuation. Its article numbers are references. */
+export function markExplanationRows(rows) {
+    let explanation=false;
+    for(const row of rows) {
+        if(row.annexContent)explanation=false;
+        else if(row.sectionKind==='explanation'||row.ps.some(p=>/^PENJELASAN$/i.test(p.text.replace(/\s+/g,' ').trim())))explanation=true;
+        if(explanation)row.sectionKind='explanation';
+    }
+}

@@ -4,22 +4,14 @@ import {materializeSourceColors} from './source-colors.js';
 import {matrixNumberingCatalog,matrixParagraphs,matrixHeader,matrixNativeMarker} from './matrix-reader.js';
 import {parse,nodes,direct,norm,textOf,we,blockText,addIssue,property} from './xml.js';
 import {replaceTermRange} from './defined-terms.js';
+import {flattenDraftLayout} from './draft-layout.js';
+import {annotateLists} from './list-layout.js';
 
-function paragraph(doc,text){const p=we(doc,'p'),r=we(doc,'r'),t=we(doc,'t');t.textContent=text;r.appendChild(t);p.appendChild(r);return {node:p,text,source:''};}
 function cropped(block,start,end){const node=block.node.cloneNode(true),text=textOf(node);if(end<text.length)replaceTermRange(node,end,text.length,'');if(start)replaceTermRange(node,0,start,'');return {...block,node,text:textOf(node),list:null};}
 function splitHeading(block) {
  const t=block.text;
  if(block.node.localName!=='p'||!t.includes('\n')||!/^\s*(?:Pasal\s+\S+|BAB\s+\S+|LAMPIRAN\b)/i.test(t))return [block];
  let at=0;return t.split('\n').flatMap(line=>{const p=cropped(block,at,at+line.length);at+=line.length+1;return norm(p.text)?[p]:[];});
-}
-function flattenLayout(block,doc) {
- if(block.node.localName!=='tbl')return [block];
- const rows=direct(block.node,'tr'),first=rows[0]&&direct(rows[0],'tc');
- const label=first&&norm(textOf(first[0]));
- if(!first||![3,4].includes(first.length)||!/^Menimbang|^Mengingat|^Menetapkan/i.test(label)||norm(textOf(first[1]))!==':')return [block];
- const out=[];
- for(const row of rows){const cells=direct(row,'tc');if(cells.length!==first.length)return [block];const section=norm(textOf(cells[0]));if(section){if(!/^(?:Menimbang|Mengingat|Menetapkan)\s*:?$/i.test(section))return [block];out.push(paragraph(doc,section.replace(/:$/,'')+':'));}const marker=cells.length===4?norm(textOf(cells[2])):'';const ps=Array.from(cells.at(-1).children).filter(n=>['p','tbl'].includes(n.localName));ps.forEach((p,i)=>{const node=p.cloneNode(true);if(marker&&!i&&node.localName==='p'){const r=we(doc,'r'),t=we(doc,'t');t.textContent=marker+'\t';r.appendChild(t);node.insertBefore(r,direct(node,'r')[0]||null);}out.push({node,text:blockText(node)});});}
- return out;
 }
 function annexStart(block,following=[]) {
  if(block.node.localName!=='p')return false;
@@ -78,19 +70,22 @@ export async function readDraft(file) {
  const read=async path=>zip.file(path)?parse(await zip.file(path).async('string')):null;
  const styles=await read('word/styles.xml'),numbering=await read('word/numbering.xml'),theme=await read('word/theme/theme1.xml');
  materializeSourceColors(doc,styles,theme);
+ const hadChanges=nodes(doc,'ins').length||nodes(doc,'del').length;
  // Content controls and accepted insertions can wrap otherwise ordinary body blocks.
- const unwrap=parent=>{for(const child of Array.from(parent.children)){if(['sdt','sdtContent','ins','customXml'].includes(child.localName)){unwrap(child);const content=child.localName==='sdt'?direct(child,'sdtContent')[0]:child;for(const n of Array.from(content?.children||[]))parent.insertBefore(n,child);child.remove();}}};unwrap(body);
+ const unwrap=parent=>{for(const child of Array.from(parent.children)){unwrap(child);if(['sdt','sdtContent','ins','customXml'].includes(child.localName)){for(const n of Array.from(child.children))if(!['sdtPr','sdtEndPr'].includes(n.localName))parent.insertBefore(n,child);child.remove();}}};unwrap(body);
  const catalog=matrixNumberingCatalog(numbering,styles);
  const raw=matrixParagraphs(body,catalog,new Map());
- for(const block of raw.filter(b=>b.node.localName==='tbl')){const state=new Map();block.nestedLists=nodes(block.node,'p').map(p=>matrixNativeMarker(p,catalog,state));}
- const flattened=raw.flatMap(b=>flattenLayout(b,doc)).flatMap(splitHeading);
+ const flattened=raw.flatMap(b=>flattenDraftLayout(b,doc,catalog)).flatMap(splitHeading);
+ for(const block of flattened.filter(b=>b.node.localName==='tbl')){const state=new Map();block.nestedLists=nodes(block.node,'p').map(p=>matrixNativeMarker(p,catalog,state));}
  const rows=groupDraft(flattened,doc);
- if(!rows.some(r=>/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(r.label)))throw Error('Judul Pasal belum ditemukan sebagai bagian yang terpisah. Gunakan draft dengan judul seperti “Pasal 1”, lalu isi di bawahnya.');
+ if(!rows.some(r=>/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(r.label)))throw Error(flattened.some(b=>b.node.localName==='tbl'&&nodes(b.node,'p').some(p=>/^Pasal\s+\d+[A-Za-z]?$/i.test(norm(textOf(p)))))?'Judul Pasal ditemukan di dalam tabel, tetapi susunan kolomnya belum dapat dipastikan sebagai tata letak draft. Periksa tabel sumber atau ubah tabel tata letak menjadi teks paragraf.':'Judul Pasal belum ditemukan sebagai bagian yang terpisah. Gunakan draft dengan judul seperti “Pasal 1”, lalu isi di bawahnya.');
  const model={mode:'draft-to-matrix',zip,doc,name,rows,issues:[],decisions:[],filename:'matriks.docx'};
+ // Preserve hierarchy without adding sequence-review findings to this workflow.
+ annotateLists({...model,issues:[]});
  model.decisions.push('Draft disusun menjadi matriks lima kolom landscape. Rancangan awal dan hasil penyempurnaan berisi salinan yang sama; keterangan dibiarkan kosong.');
  for(const row of rows)if(row.annexContent){const frame=annexFrame(row.ps);row.ps=frame.ps;if(frame.omitted)model.decisions.push('Lampiran pada baris '+row.index+': '+frame.omitted+' blok isi tidak dimasukkan; hanya judul/kepala dan tanda tangan dipertahankan sesuai pilihan format matriks.');if(frame.signatureMissing)addIssue(model,{kind:'review',row,title:'Tanda tangan lampiran belum ditemukan',message:'Kepala lampiran tersedia tetapi penandatanganannya tidak ditemukan. Bagian tersebut tidak dibuat otomatis.'});}
  if(imported.legacy)addIssue(model,{kind:'review',title:'Periksa hasil pembacaan DOC 97–2003',message:'Struktur DOC dibaca secara lokal. Periksa nomor daftar, gambar dan tabel pada matriks hasil; beberapa shape atau WMF/EMF belum didukung.'});
- if(nodes(doc,'ins').length||nodes(doc,'del').length)addIssue(model,{kind:'review',title:'Ada Track Changes',message:'Sisipan digunakan dan penghapusan terlacak dikeluarkan. Periksa rumusan yang menjadi dasar kedua kolom matriks.'});
+ if(hadChanges)addIssue(model,{kind:'review',title:'Ada Track Changes',message:'Sisipan digunakan dan penghapusan terlacak dikeluarkan. Periksa rumusan yang menjadi dasar kedua kolom matriks.'});
  if(flattened.some(b=>b.node.localName==='tbl'))addIssue(model,{kind:'review',title:'Periksa tabel di dalam rancangan',message:'Tabel isi diteruskan sebagai tabel Word yang dapat diedit di dalam sel matriks. Bandingkan nomor, lebar kolom dan isi dengan draft sumber.'});
  return model;
 }

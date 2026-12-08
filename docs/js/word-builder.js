@@ -463,7 +463,10 @@ async function buildWord({
             row.sourceAnnexHeaderEnd=sourceAnnexHeaderEnd(row.ps);
             startAnnex(row.sourceAnnexHeading);
         }
-        if(row.sectionKind==='explanation') {signatureStage='';jointApproval=false;inTop=false;explanationHeading=true;}
+        if(row.sectionKind==='explanation') {
+            signatureStage='';jointApproval=false;inTop=false;
+            if(row.ps.some(p=>/^PENJELASAN$/i.test(norm(p.text))))explanationHeading=true;
+        }
         const groupWidths = row.prefix === 'Menetapkan' ? [2268, 284, 7371] : [2268, 284, 567, 6804];
         if (row.prefix) inTop = false;
         for (let blockIndex = 0; blockIndex < row.ps.length; blockIndex++) {
@@ -620,7 +623,7 @@ async function buildWord({
                 definitions = false;
                 inAyat = false;
                 role = 'article';
-                extra.before = 160;
+                extra.before = 300;
                 extra.after = 0;
             } else if (/yang dimaksud dengan\s*:\s*$/i.test(t)) {
                 definitions = true;
@@ -669,7 +672,7 @@ async function buildWord({
             if (!['chapter','chapterTitle','annexChapter','annexChapterTitle'].includes(role)) chapterTitleNext = false;
             if (sectionTitleNext && !/^(?:Bagia[nm]\s+\S+|Paragraf\s+\d+[A-Za-z]?)$/i.test(t)) sectionTitleNext = false;
             if(row.sectionKind==='explanation' && explanationHeading) {
-                if(/^(?:I[.)]?\s*)?UMUM$/i.test(t)) explanationHeading=false;
+                if(/^(?:I[.)]?\s*)?UMUM$/i.test(t)||/^(?:II[.)]?\s*)?PASAL DEMI PASAL$/i.test(t)) explanationHeading=false;
                 else {role='top';extra.before=/^PENJELASAN$/i.test(t)?0:/^TENTANG$/i.test(t)?240:0;}
             }
             if (role === 'signatureName') {

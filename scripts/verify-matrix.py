@@ -11,7 +11,7 @@ with ZipFile(sys.argv[1]) as archive:
     table = doc.find("w:body/w:tbl", NS)
     assert table is not None
     rows = table.findall("w:tr", NS)
-    assert text(rows[0]) == "NoMateriRancangan AwalHasil PenyempurnaanKeterangan"
+    assert text(rows[0]) in ["NoMateri"+label+"Hasil PenyempurnaanKeterangan" for label in ["Rancangan Awal", "Ranperda Awal", "Ranpergub Awal"]]
     assert rows[0].find("w:trPr/w:tblHeader", NS) is not None
     for row in rows:
         cells = row.findall("w:tc", NS)
@@ -50,6 +50,10 @@ with ZipFile(sys.argv[1]) as archive:
             assert i+1<len(rows) and rows[i+1].find('w:trPr/w:cantSplit',NS) is None
             for j in [0,1,4]:
                 assert rows[i+1].findall('w:tc',NS)[j].find('w:tcPr/w:vMerge',NS) is not None
+    for row in rows:
+        for cell in row.findall('w:tc',NS):
+            borders=cell.find('w:tcPr/w:tcBorders',NS)
+            assert all(borders.find('w:'+side,NS).get('{'+W+'}val')=='single' for side in ['top','bottom'])
     settings = ET.fromstring(archive.read("word/settings.xml")) if "word/settings.xml" in archive.namelist() else None
     if settings is not None:
         assert not settings.findall(".//w:documentProtection", NS)

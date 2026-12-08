@@ -8,14 +8,14 @@
 
 Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi menjadi draft Word dengan format yang seragam. KOMAD membantu memindahkan rumusan, menelusuri bagian yang perlu diperiksa, dan mengurangi pekerjaan salin-tempel berulang.
 
-**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.8-TAMBAHAN.md)
+**[Buka aplikasi](https://tiolovan07.github.io/KOMAD/)** · [Panduan pemasangan dan pembaruan](PANDUAN_GITHUB.md) · [Catatan rilis](PEMBARUAN-1.3.8-08-DESEMBER.md)
 
 ## Fitur utama
 
-- **Draft menjadi matriks** — tabel landscape lima kolom; Rancangan Awal dan Hasil Penyempurnaan berisi salinan mandiri yang dapat diedit, Keterangan kosong. Setiap Pasal dikelompokkan tersendiri; judul BAB dapat dipindah ke baris Pasal. Lampiran hanya membawa judul/kepala dan tanda tangan yang tersedia.
+- **Draft menjadi matriks** — menerima naskah paragraf serta tabel tata letak label/isi dua kolom. Tabel landscape lima kolom; Nama kolom awal mengikuti judul (Ranperda Awal, Ranpergub Awal, atau Rancangan Awal). Kolom awal dan Hasil Penyempurnaan berisi salinan mandiri yang dapat diedit, Keterangan kosong. Setiap Pasal dikelompokkan tersendiri; judul BAB dapat dipindah ke baris Pasal. Lampiran hanya membawa judul/kepala dan tanda tangan yang tersedia.
 - **Pembagian matriks** — Kop, Judul, Pembukaan, dan Jabatan Pembentuk terpisah serta bernomor. Mulai Menimbang, kolom No kosong. Penetapan, Pengundangan, dan Berita/Lembaran Daerah menjadi baris tersendiri. Judul dokumen juga dicantumkan di atas tabel berdasarkan naskah sumber.
 - **Materi sesuai contoh** — label yang tidak diperlukan dibiarkan kosong; Menimbang, Mengingat, dan Menetapkan memakai titik dua. Lampiran diberi label sekali. Pratinjau menjaga posisi lima kolom, isi bernomor, dan kepala tabel saat berganti halaman.
-- **Font dan pergantian halaman matriks** — Bookman Old Style 12 pt. Judul Pasal dan awal isi ditahan bersama; isi panjang tetap dapat berlanjut. Satu kelompok Pasal dapat memakai baris lanjutan tanpa garis pemisah, dengan Materi dan Keterangan digabung vertikal. Sistem membacanya kembali sebagai satu bagian.
+- **Font dan pergantian halaman matriks** — Bookman Old Style 12 pt. Judul Pasal dan awal isi ditahan bersama; isi panjang tetap dapat berlanjut. Pasal panjang memakai baris pembuka yang dijaga bersama dan baris lanjutan. Garis sambungan pada kolom rumusan tetap terlihat agar tepi tabel tertutup saat berganti halaman. Sistem membacanya kembali sebagai satu bagian.
 - **Ganti fitur saat bekerja** — pilihan fitur tersedia pada seluruh tahap. Jika hasil Word terbaru belum diunduh, aplikasi meminta konfirmasi sebelum menutup pekerjaan; Kembali dan Escape mempertahankan pekerjaan. Revisi setelah unduhan memunculkan peringatan lagi.
 - **Istilah dari Pasal 1** — rekomendasi singkatan dan nama sebutan dibentuk dari definisi dokumen, ditampilkan per kemunculan pada isi Pasal berikutnya, tanpa kamus istilah permanen.
 - **Pembacaan matriks Word** — menerima DOCX serta DOC 97–2003 pada struktur yang didukung.
@@ -23,7 +23,7 @@ Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi men
 - **Pemeriksaan ejaan** — menampilkan dugaan typo dan rekomendasi dari kamus offline untuk dipilih pengguna.
 - **Catatan dengan lokasi** — menghubungkan bagian yang perlu diperiksa dengan sorotan pada pratinjau, disertai penjelasan dan tindakan.
 - **Warna sumber dipertahankan** — warna teks, sorotan dan arsiran rumusan terpilih tetap terlihat pada Word dan pratinjau.
-- **Jarak nomor Pasal** — Before 8 pt, After 0 pt, Single; isi pertama sesudahnya Before 0 pt.
+- **Jarak nomor Pasal** — Before 15 pt, After 0 pt, Single; isi pertama sesudahnya Before 0 pt.
 - **Draft dengan format seragam** — menata judul, Pasal, ayat, daftar, margin, serta halaman judul lampiran.
 - **Ekspor Word** — menghasilkan `Draft.docx` untuk pemeriksaan dan penyelesaian akhir.
 - **Penggunaan offline** — tersedia setelah seluruh aset aplikasi tersimpan dan status kesiapan offline terkonfirmasi.

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Konversi Matriks Menjadi Draft",
   "scripts": {
-    "test": "node tests/test-matrix-reader.mjs && node tests/test-issue-locations.mjs && node tests/test-pwa.mjs && node tests/test-spelling.mjs && node tests/test-article-integrity.mjs && node tests/test-source-coverage.mjs && node tests/test-merge-rumusan.mjs && node tests/test-module-assets.mjs && node tests/test-enactment.mjs && node tests/test-list-layout.mjs && node tests/test-structure-plan.mjs && node tests/test-issue-guidance.mjs && node tests/test-control-annex.mjs && node tests/test-article-replacement.mjs && node tests/test-outline-table.mjs && node tests/test-legacy-nested.mjs && node tests/test-defined-terms.mjs && node tests/test-draft-structure.mjs && node tests/test-annex-chapter-moves.mjs && node tests/test-work-safety.mjs && node tests/test-article-lead.mjs",
+    "test": "node tests/test-matrix-reader.mjs && node tests/test-issue-locations.mjs && node tests/test-pwa.mjs && node tests/test-spelling.mjs && node tests/test-article-integrity.mjs && node tests/test-source-coverage.mjs && node tests/test-merge-rumusan.mjs && node tests/test-module-assets.mjs && node tests/test-enactment.mjs && node tests/test-list-layout.mjs && node tests/test-structure-plan.mjs && node tests/test-issue-guidance.mjs && node tests/test-control-annex.mjs && node tests/test-article-replacement.mjs && node tests/test-outline-table.mjs && node tests/test-legacy-nested.mjs && node tests/test-defined-terms.mjs && node tests/test-draft-structure.mjs && node tests/test-annex-chapter-moves.mjs && node tests/test-work-safety.mjs && node tests/test-article-lead.mjs && node tests/test-draft-layout.mjs",
     "build": "python3 scripts/build-pwa.py"
   }
 }

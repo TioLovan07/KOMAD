@@ -34,7 +34,7 @@ Panduan untuk pengelola. Perancang cukup menerima alamat aplikasi, membukanya, l
 
 ## 1. Siapkan isi paket
 
-Ekstrak `KOMAD-v1.3.8-Perbaikan-GitHub.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
+Ekstrak `KOMAD-v1.3.8-Perbaikan-08Des2026.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
 
 Unggah **isi hasil ekstraksi**, bukan berkas ZIP. Pastikan folder `docs/` langsung berada di tingkat pertama repositori; jangan menambah folder pembungkus seperti `komad-release/docs/`.
 

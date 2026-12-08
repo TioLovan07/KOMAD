@@ -29,7 +29,7 @@ function matrixCells(row) {
 function matrixColumnRole(text) {
     const t = norm(text).toLowerCase().replace(/[.:]/g, '').replace(/\s*\/\s*/g, ' ');
     if (t.length > 120) return null;
-    if (/^(?:(?:rancangan|ranperbup|ranperda|naskah|rumusan|draft)(?:\s+(?:perbup|perda|ranperbup|ranperda|perkada|peraturan|bupati|daerah|awal|semula|asli|rancangan)){0,6}|awal|semula)$/.test(t)) return 'awal';
+    if (/^(?:(?:rancangan|ranperbup|ranperda|ranpergub|naskah|rumusan|draft)(?:\s+(?:perbup|perda|ranperbup|ranperda|ranpergub|perkada|peraturan|bupati|daerah|awal|semula|asli|rancangan)){0,6}|awal|semula)$/.test(t)) return 'awal';
     if (/^(?:(?:hasil\s+)?(?:penyempurnaan|penyesuaian|harmonisasi|perbaikan|pencermatan)|rumusan\s+(?:akhir|hasil)|hasil|usulan\s+perbaikan)$/.test(t)) return 'hasil';
     if (/^(?:ket|keterangan|catatan|catatan\s+perbaikan)$/.test(t)) return 'ket';
     return null;

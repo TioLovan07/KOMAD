@@ -265,9 +265,10 @@ function preparePreview() {
     // own empty grid cells before pagination; exported Word merges stay intact.
     for (const table of pages.querySelectorAll('article table')) {
         const rows=Array.from(table.rows),head=rows[0]&&Array.from(rows[0].cells);
-        if(!head||head.length!==5||!/^No$/i.test(head[0].textContent.trim())||!/Rancangan Awal/i.test(head[2].textContent)||!/Hasil Penyempurnaan/i.test(head[3].textContent))continue;
+        if(!head||head.length!==5||!/^No$/i.test(head[0].textContent.trim())||!/^(?:Rancangan|Ranperda|Ranpergub) Awal$/i.test(head[2].textContent.trim())||!/Hasil Penyempurnaan/i.test(head[3].textContent))continue;
         table.dataset.matrix='true';
         table.style.tableLayout='fixed';
+        table.style.border='0.5pt solid #000';
         const ends=[];
         rows.forEach((row,index)=>{
             let column=0;

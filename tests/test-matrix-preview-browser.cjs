@@ -25,7 +25,7 @@ const {chromium} = require(process.env.KOMAD_PLAYWRIGHT_MODULE || 'playwright');
                 const key=s=>s.replace(/\s/g,'');
                 const expected=[2,3].map(col=>key(direct(table,'tr').map(r=>[...direct(r,'tc')[col].getElementsByTagNameNS(W,'t')].map(t=>t.textContent).join('')).join('')));
                 await renderDraft(new Uint8Array(bytes).buffer);
-                const tables=[...document.querySelectorAll('article table')];
+                const tables=[...document.querySelectorAll('article table[data-matrix]')];
                 const actual=[2,3].map(col=>key(tables.map(t=>[...t.rows].filter(r=>r.dataset.repeatClone!=='true').map(r=>r.cells[col]?.textContent||'').join('')).join('')));
                 const widths=tables.map(t=>[...t.rows[0].cells].map(c=>c.getBoundingClientRect().width));
                 return {
