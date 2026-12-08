@@ -43,13 +43,8 @@ with ZipFile(sys.argv[1]) as archive:
     assert not doc.findall('.//w:lastRenderedPageBreak', NS)
     assert all(br.get('{'+W+'}type') not in ['page', 'column'] for br in doc.findall('.//w:br', NS))
     assert all(size.get('{'+W+'}val') == '24' for size in doc.findall('.//w:rPr/w:sz', NS)), 'Matrix uses Bookman Old Style 12 pt'
-    for i,row in enumerate(rows):
-        lead=[b for b in row.findall('.//w:bookmarkStart',NS) if b.get('{'+W+'}name','').startswith('komad_lead_')]
-        if lead:
-            assert row.find('w:trPr/w:cantSplit',NS) is not None
-            assert i+1<len(rows) and rows[i+1].find('w:trPr/w:cantSplit',NS) is None
-            for j in [0,1,4]:
-                assert rows[i+1].findall('w:tc',NS)[j].find('w:tcPr/w:vMerge',NS) is not None
+    assert not any(b.get('{'+W+'}name','').startswith('komad_lead_') for b in doc.findall('.//w:bookmarkStart',NS))
+    assert not table.findall('.//w:vMerge', NS), 'Fresh exports must not split articles into merged lead/tail rows'
     for row in rows:
         for cell in row.findall('w:tc',NS):
             borders=cell.find('w:tcPr/w:tcBorders',NS)
@@ -59,4 +54,4 @@ with ZipFile(sys.argv[1]) as archive:
         assert not settings.findall(".//w:documentProtection", NS)
         assert not settings.findall(".//w:writeProtection", NS)
 logical=sum(1 for row in rows[1:] if row.findall('w:tc',NS)[0].find('w:tcPr/w:vMerge',NS) is None or row.findall('w:tc',NS)[0].find('w:tcPr/w:vMerge',NS).get('{'+W+'}val')=='restart')
-print("PASS: five editable columns, opening-only numbering, independent wording, empty notes, repeated header, 12 pt font, protected article opening with flowing continuation, landscape and no editing restriction;",logical,"logical data rows.")
+print("PASS: five editable columns, opening-only numbering, independent wording, empty notes, repeated header, 12 pt font, one native row per group with flowing continuation, landscape and no editing restriction;",logical,"logical data rows.")

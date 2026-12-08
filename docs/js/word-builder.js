@@ -2,6 +2,7 @@ import {keepInstruction} from './control-text.js';
 import {sourceAnnexHeaderEnd} from './annex-titles.js';
 import {outlineTableRows} from './outline-table.js';
 import {configureFirstPage, positionGaruda} from './page-layout.js';
+import {structuralHeadingBlocks,explanationLayouts} from './section-format.js';
 /**
  * Pembentukan Word memakai profil contoh final. Pemeriksaan teks menghentikan ekspor jika isi tidak cocok.
  */
@@ -130,6 +131,7 @@ async function buildWord({
 } = {}) {
     if (!allowPending && pending().length) throw Error('Tentukan pilihan untuk semua catatan terlebih dahulu.');
     const selectedRows = effectiveRows();
+    const structuralHeadings=structuralHeadingBlocks(selectedRows),explanations=explanationLayouts(selectedRows);
     if(selectedRows.some(row=>row.ps.some(p=>keepInstruction(p)))) throw Error('Unduhan dihentikan: petunjuk Tetap/Tetsp belum berubah menjadi rumusan yang pasti.');
     const isAnnex = row => row.label.toLowerCase() === 'lampiran' && row.ps.length > 0;
     // Lampiran selalu berada sesudah pengundangan, walau baris matriks berbeda urutan.
@@ -352,6 +354,13 @@ async function buildWord({
             property(pr,'ind',{left:3119+567*extra.continuationLevel,right:0,firstLine:0});
             property(pr,'spacing',{before:0,after:0,line:240,lineRule:'auto'});
         }
+        if(extra.explanation) {
+            const layout=extra.explanation;
+            property(pr,'ind',layout.ind);property(pr,'spacing',layout.spacing);property(pr,'jc',{val:layout.align});
+            property(pr,'keepNext',{val:layout.keep?1:0});
+            direct(pr,'tabs').forEach(n=>n.remove());
+            if(extra.prefix)property(pr,'tabs',{}).appendChild(we(d,'tab',{val:'left',pos:layout.ind.left}));
+        }
         matrixInlineDrawings(p);
         property(pr, 'suppressAutoHyphens', {
             val: 1
@@ -555,6 +564,13 @@ async function buildWord({
                 previous = t;
                 continue;
             }
+            if(explanations.has(item)) {
+                let source=item.node,prefix='';
+                if(item.list){source=source.cloneNode(true);if(item.list.prefixLength)matrixStripLeading(source,item.list.prefixLength);prefix=item.list.marker+'\t';}
+                const p=addParagraph(source,'body',{removeNum:true,prefix,explanation:explanations.get(item)});
+                if(/^PENJELASAN$/i.test(t)){property(direct(p,'pPr')[0],'pageBreakBefore',{val:1});orderPPr(direct(p,'pPr')[0]);}
+                previous=t;continue;
+            }
             if (row.prefix && !groupClosed && !jointApproval && !isDecision(t)) {
                 if (!group) {
                     group = layoutTable(groupWidths);
@@ -698,6 +714,7 @@ async function buildWord({
             else if(role==='body'&&Number.isInteger(item.continuationLevel))extra.continuationLevel=item.continuationLevel;
             if (item.amendmentInstruction) { extra.before = 240; inAyat = false; }
             if (/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(previous)) extra.before = 0;
+            if(structuralHeadings.has(item)){role='chapterTitle';extra.flat=true;extra.align='center';extra.before=/^(?:BAB|Bagian|Paragraf)\s/i.test(t)?240:0;}
             const p = addParagraph(source, role, extra);
             if(row.sectionKind==='explanation'&&/^PENJELASAN$/i.test(t)) {property(direct(p,'pPr')[0],'pageBreakBefore',{val:1});orderPPr(direct(p,'pPr')[0]);}
             if (annexStarted && /^LAMPIRAN(?:\s+[IVXLCDM]+|\s+\d+)?$/i.test(t)) {

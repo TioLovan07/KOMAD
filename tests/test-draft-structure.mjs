@@ -23,4 +23,7 @@ assert.deepEqual(referenceLabels,['Kop','Judul','Pembukaan','','Menimbang :','Me
 const closing=[{label:'Pasal 1',ps:[p('Pasal 1'),p('Definisi.')]},{label:'Pasal 6',ps:[p('Pasal 6'),p('Peraturan Bupati ini mulai berlaku pada tanggal diundangkan.')]},...['I','II','III','IV'].map(n=>({label:'Lampiran',annexContent:true,ps:[p('LAMPIRAN '+n)]}))];
 assert.deepEqual(matrixMaterialLabels(closing),['','Ketentuan Penutup','Lampiran','','','']);
 assert.deepEqual(matrixMaterialLabels([{label:'BAB',ps:[p('BAB I')]},{label:'BAB',ps:[p('BAB II')]}]),['Batang Tubuh','']);
+const headings=['BAB II','MANAJEMEN PROTEKSI','Bagian Kesatu','Pasal 4','Isi ayat pertama.','Isi ayat kedua.','Bagian Kedua','Rencana Induk','dan Penyelamatan','Paragraf 1','Rencana Wilayah','Pasal 5','Isi kelima.'];
+const groupedHeadings=groupDraft(headings.map(p));
+assert.deepEqual(groupedHeadings.map(r=>r.ps.map(p=>p.text)),[headings.slice(0,3),headings.slice(3,6),headings.slice(6,11),headings.slice(11)]);
 console.log('PASS: opening/closing segmentation, opening-only numbers, source-derived heading, content conservation, chapters and annex handling.');

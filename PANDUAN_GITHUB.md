@@ -9,7 +9,7 @@ Paket ini merupakan revisi 1.3.8. Batas yang diketahui tertulis di README.md; li
 ```bat
 cd /d "%USERPROFILE%\KOMAD"
 git status
-git add docs scripts tests package.json README.md PANDUAN_GITHUB.md THIRD_PARTY.md PEMBARUAN-1.3.8-TAMBAHAN.md HASIL-PENGUJIAN-1.3.8-TAMBAHAN.md .gitattributes
+git add docs scripts tests package.json README.md PANDUAN_GITHUB.md THIRD_PARTY.md PEMBARUAN-1.3.8-08-DESEMBER.md HASIL-PENGUJIAN-08-DESEMBER.md DESKRIPSI_COMMIT.txt .gitattributes
 git diff --cached --stat
 git commit -F DESKRIPSI_COMMIT.txt
 git push
@@ -17,14 +17,14 @@ git push
 
 Periksa daftar berkas sebelum commit: jangan sertakan matriks kantor, draft, atau ZIP sumber. Jika identitas Git belum diatur, isi user.name dan user.email milik Anda dahulu.
 
-Tunggu deployment Pages selesai. Tutup dokumen kerja di aplikasi, buka ulang situs dengan internet aktif, dan gunakan tombol pembaruan bila tersedia. Nomor tampilan tetap Versi 1.3.8. Revisi ini memakai penanda build 20261201.3 dan sidik aset baru; nomor versi yang sama tidak berarti paket lama. Cache baru tidak dipaksakan ketika dokumen sedang terbuka.
+Tunggu deployment Pages selesai. Tutup dokumen kerja di aplikasi, buka ulang situs dengan internet aktif, dan gunakan tombol pembaruan bila tersedia. Nomor tampilan tetap Versi 1.3.8. Revisi ini memakai penanda build 20261208.2 dan sidik aset baru; nomor versi yang sama tidak berarti paket lama. Cache baru tidak dipaksakan ketika dokumen sedang terbuka.
 
 Uji singkat versi ini pada perangkat perancang:
 
 1. Pilih Draft → Matriks, unggah draft yang dikenal, lalu periksa empat bagian awal dan kolom No yang kosong mulai Menimbang.
 2. Sebelum mengunduh, tekan Matriks → Draft. Pilih Kembali dan pastikan hasil tetap tersedia. Ulangi lalu pilih Ya, lanjutkan; pastikan formulir unggah matriks terbuka.
 3. Buat matriks kembali, unduh dan buka di Word. Edit hanya Hasil Penyempurnaan, simpan, lalu masukkan ke Matriks → Draft. Cocokkan rumusan hasil dengan editan tersebut.
-4. Periksa font 12 pt serta Pasal dekat batas bawah halaman: judul harus bersama awal isi, sementara isi panjang boleh berlanjut ke halaman berikutnya.
+4. Periksa font 12 pt, satu baris tabel untuk setiap Pasal lengkap, penggabungan kelompok judul, serta format Penjelasan. Baris panjang boleh berlanjut ke halaman berikutnya. Periksa pemenggalan akhir di Word.
 
 ---
 
@@ -34,7 +34,7 @@ Panduan untuk pengelola. Perancang cukup menerima alamat aplikasi, membukanya, l
 
 ## 1. Siapkan isi paket
 
-Ekstrak `KOMAD-v1.3.8-Perbaikan-08Des2026.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
+Ekstrak `KOMAD-v1.3.8-Revisi-Baris-dan-Penjelasan.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
 
 Unggah **isi hasil ekstraksi**, bukan berkas ZIP. Pastikan folder `docs/` langsung berada di tingkat pertama repositori; jangan menambah folder pembungkus seperti `komad-release/docs/`.
 

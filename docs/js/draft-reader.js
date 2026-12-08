@@ -10,7 +10,7 @@ import {annotateLists} from './list-layout.js';
 function cropped(block,start,end){const node=block.node.cloneNode(true),text=textOf(node);if(end<text.length)replaceTermRange(node,end,text.length,'');if(start)replaceTermRange(node,0,start,'');return {...block,node,text:textOf(node),list:null};}
 function splitHeading(block) {
  const t=block.text;
- if(block.node.localName!=='p'||!t.includes('\n')||!/^\s*(?:Pasal\s+\S+|BAB\s+\S+|LAMPIRAN\b)/i.test(t))return [block];
+ if(block.node.localName!=='p'||!t.includes('\n')||!/^\s*(?:Pasal\s+\S+|BAB\s+\S+|Bagian\s+\S+|Paragraf\s+\d+[A-Za-z]?|LAMPIRAN\b)/i.test(t))return [block];
  let at=0;return t.split('\n').flatMap(line=>{const p=cropped(block,at,at+line.length);at+=line.length+1;return norm(p.text)?[p]:[];});
 }
 function annexStart(block,following=[]) {
@@ -42,8 +42,8 @@ export function groupDraft(blocks,doc) {
    else if(/^MEMUTUSKAN\s*:/i.test(t)){opening=false;start('Memutuskan');}
    else if(/^Dengan Persetujuan Bersama$/i.test(t))start('Persetujuan Bersama');
    else if(/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(t)){opening=false;start(t);}
-   else if(block.node.localName==='p'&&/^BAB\s+(?:[IVXLCDM]+[A-Z]?|\d+)(?:\s|$)/i.test(t)&&!/^BAB\s+\S+\s*:/i.test(t)){opening=false;start('BAB');}
-   else if(block.node.localName==='p'&&/^(?:Bagian\s+\S+|Paragraf\s+\d+[A-Za-z]?)$/i.test(t))start(t);
+   else if(block.node.localName==='p'&&/^BAB\s+(?:[IVXLCDM]+[A-Z]?|\d+)(?:\s|$)/i.test(t)&&!/^BAB\s+\S+\s*:/i.test(t)){opening=false;if(!current?.structuralHeading)start('BAB');current.structuralHeading=true;}
+   else if(block.node.localName==='p'&&/^(?:Bagian\s+\S+|Paragraf\s+\d+[A-Za-z]?)$/i.test(t)){opening=false;if(!current?.structuralHeading)start(t);current.structuralHeading=true;}
    else if(/^Ditetapkan\s+di\b/i.test(t)){opening=false;start('Penetapan');}
    else if(/^Diundangkan\s+di\b/i.test(t)){opening=false;start('Pengundangan');}
    else if(/^(?:BERITA|LEMBARAN)\s+(?:DAERAH|NEGARA)\b/i.test(t)){opening=false;start(t.match(/^(?:BERITA|LEMBARAN)\s+(?:DAERAH|NEGARA)/i)[0].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()));}

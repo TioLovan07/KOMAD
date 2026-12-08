@@ -30,13 +30,21 @@ with ZipFile(sys.argv[1]) as archive:
     first_text=next(p for p in doc.findall(".//w:body//w:p",ns)
                     if p is not spacer and "".join(t.text or "" for t in p.findall(".//w:t",ns)).strip())
     assert first_text.find("w:pPr/w:spacing",ns).get("{"+W+"}before")=="0", "First text has additional spacing"
-    for spacing in doc.findall(".//w:pPr/w:spacing",ns):
-        if spacing.get("{"+W+"}lineRule")=="auto":
-            assert spacing.get("{"+W+"}line")=="240", "Body is not single-spaced"
     paragraphs=doc.findall(".//w:body//w:p",ns)
     article_count=0
+    explanation=False
     for index,p in enumerate(paragraphs):
         text="".join(t.text or "" for t in p.findall(".//w:t",ns)).strip()
+        if text.upper() == 'PENJELASAN':
+            explanation=True
+        if explanation:
+            if re.fullmatch(r'Pasal\s+\d+[A-Za-z]?',text,re.I):
+                assert p.find('w:pPr/w:jc',ns).get('{'+W+'}val') == 'left', 'Explanation article is not left aligned'
+                assert p.find('w:pPr/w:ind',ns).get('{'+W+'}left') == '460', 'Explanation article inherited main-body indent'
+            continue
+        spacing=p.find('w:pPr/w:spacing',ns)
+        if spacing is not None and spacing.get('{'+W+'}lineRule') == 'auto':
+            assert spacing.get('{'+W+'}line') == '240', 'Main body must remain single-spaced'
         if re.fullmatch(r"Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)",text,re.I):
             spacing=p.find("w:pPr/w:spacing",ns)
             assert spacing is not None and spacing.get("{"+W+"}after")=="0", "Article heading has extra after-space"
