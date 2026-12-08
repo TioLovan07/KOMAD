@@ -17,7 +17,7 @@ git push
 
 Periksa daftar berkas sebelum commit: jangan sertakan matriks kantor, draft, atau ZIP sumber. Jika identitas Git belum diatur, isi user.name dan user.email milik Anda dahulu.
 
-Tunggu deployment Pages selesai. Tutup dokumen kerja di aplikasi, buka ulang situs dengan internet aktif, dan gunakan tombol pembaruan bila tersedia. Nomor tampilan tetap Versi 1.3.8. Revisi ini memakai penanda build 20261208.2 dan sidik aset baru; nomor versi yang sama tidak berarti paket lama. Cache baru tidak dipaksakan ketika dokumen sedang terbuka.
+Tunggu deployment Pages selesai. Tutup dokumen kerja di aplikasi, buka ulang situs dengan internet aktif, dan gunakan tombol pembaruan bila tersedia. Nomor tampilan tetap Versi 1.3.8. Revisi ini memakai penanda build 20261208.3 dan sidik aset baru; nomor versi yang sama tidak berarti paket lama. Cache baru tidak dipaksakan ketika dokumen sedang terbuka.
 
 Uji singkat versi ini pada perangkat perancang:
 
@@ -34,7 +34,7 @@ Panduan untuk pengelola. Perancang cukup menerima alamat aplikasi, membukanya, l
 
 ## 1. Siapkan isi paket
 
-Ekstrak `KOMAD-v1.3.8-Revisi-Baris-dan-Penjelasan.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
+Ekstrak `KOMAD-v1.3.8-Revisi-Center-Judul-Draft.zip` di komputer Anda. Di dalamnya terdapat `README.md`, panduan ini, `docs/`, `scripts/`, `tests/`, dan `package.json`.
 
 Unggah **isi hasil ekstraksi**, bukan berkas ZIP. Pastikan folder `docs/` langsung berada di tingkat pertama repositori; jangan menambah folder pembungkus seperti `komad-release/docs/`.
 

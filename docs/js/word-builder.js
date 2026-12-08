@@ -714,7 +714,9 @@ async function buildWord({
             else if(role==='body'&&Number.isInteger(item.continuationLevel))extra.continuationLevel=item.continuationLevel;
             if (item.amendmentInstruction) { extra.before = 240; inAyat = false; }
             if (/^Pasal\s+(?:\d+[A-Za-z]?|[IVXLCDM]+)$/i.test(previous)) extra.before = 0;
-            if(structuralHeadings.has(item)){role='chapterTitle';extra.flat=true;extra.align='center';extra.before=/^(?:BAB|Bagian|Paragraf)\s/i.test(t)?240:0;}
+            // Centre the complete heading stack inside the same text area as
+            // article headings; the chapterTitle profile retains that indent.
+            if(structuralHeadings.has(item)){role='chapterTitle';extra.flat=false;extra.before=/^(?:BAB|Bagian|Paragraf)\s/i.test(t)?240:0;}
             const p = addParagraph(source, role, extra);
             if(row.sectionKind==='explanation'&&/^PENJELASAN$/i.test(t)) {property(direct(p,'pPr')[0],'pageBreakBefore',{val:1});orderPPr(direct(p,'pPr')[0]);}
             if (annexStarted && /^LAMPIRAN(?:\s+[IVXLCDM]+|\s+\d+)?$/i.test(t)) {

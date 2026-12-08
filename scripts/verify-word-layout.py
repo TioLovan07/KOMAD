@@ -33,15 +33,29 @@ with ZipFile(sys.argv[1]) as archive:
     paragraphs=doc.findall(".//w:body//w:p",ns)
     article_count=0
     explanation=False
+    annex=False
+    heading_group=False
     for index,p in enumerate(paragraphs):
         text="".join(t.text or "" for t in p.findall(".//w:t",ns)).strip()
         if text.upper() == 'PENJELASAN':
             explanation=True
+        if re.fullmatch(r'LAMPIRAN(?:\s+(?:[IVXLCDM]+|\d+))?',text,re.I):
+            annex=True
         if explanation:
             if re.fullmatch(r'Pasal\s+\d+[A-Za-z]?',text,re.I):
                 assert p.find('w:pPr/w:jc',ns).get('{'+W+'}val') == 'left', 'Explanation article is not left aligned'
                 assert p.find('w:pPr/w:ind',ns).get('{'+W+'}left') == '460', 'Explanation article inherited main-body indent'
             continue
+        if not annex:
+            if re.fullmatch(r'(?:BAB\s+(?:[IVXLCDM]+[A-Z]?|\d+)|Bagian\s+\S+|Paragraf\s+\d+[A-Za-z]?)',text,re.I):
+                heading_group=True
+            elif re.match(r'Pasal\s',text,re.I):
+                heading_group=False
+            if heading_group:
+                ind=p.find('w:pPr/w:ind',ns)
+                assert p.find('w:pPr/w:jc',ns).get('{'+W+'}val') == 'center', 'Structural title is not centred'
+                assert ind is not None and ind.get('{'+W+'}left') == '2552', 'Structural title does not share the article text area'
+                assert ind.get('{'+W+'}right','0') == '0' and ind.get('{'+W+'}firstLine','0') == '0'
         spacing=p.find('w:pPr/w:spacing',ns)
         if spacing is not None and spacing.get('{'+W+'}lineRule') == 'auto':
             assert spacing.get('{'+W+'}line') == '240', 'Main body must remain single-spaced'

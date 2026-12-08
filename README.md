@@ -24,7 +24,7 @@ Aplikasi web untuk membantu perancang peraturan mengolah matriks harmonisasi men
 - **Catatan dengan lokasi** — menghubungkan bagian yang perlu diperiksa dengan sorotan pada pratinjau, disertai penjelasan dan tindakan.
 - **Warna sumber dipertahankan** — warna teks, sorotan dan arsiran rumusan terpilih tetap terlihat pada Word dan pratinjau.
 - **Jarak nomor Pasal utama pada hasil Draft** — Before 15 pt, After 0 pt, Single; isi pertama sesudahnya Before 0 pt. Spasi Matriks tetap.
-- **Judul struktur dan Penjelasan** — semua baris judul BAB, Bagian, dan Paragraf memakai acuan tengah yang sama. Penjelasan memakai format tersendiri sesuai hierarki referensi: sampul di tengah, UMUM dan PASAL DEMI PASAL rata kiri, paragraf umum berindent baris pertama, serta Pasal/Ayat/Huruf dan rinciannya bertingkat.
+- **Judul struktur dan Penjelasan** — pada hasil Draft, semua baris judul BAB, Bagian, dan Paragraf rata tengah dalam area teks yang sama dengan nomor Pasal. Pada Matriks, judul tetap rata tengah di dalam kolom rumusan. Penjelasan memakai format tersendiri sesuai hierarki referensi: sampul di tengah, UMUM dan PASAL DEMI PASAL rata kiri, paragraf umum berindent baris pertama, serta Pasal/Ayat/Huruf dan rinciannya bertingkat.
 - **Draft dengan format seragam** — menata judul, Pasal, ayat, daftar, margin, serta halaman judul lampiran.
 - **Ekspor Word** — menghasilkan `Draft.docx` untuk pemeriksaan dan penyelesaian akhir.
 - **Penggunaan offline** — tersedia setelah seluruh aset aplikasi tersimpan dan status kesiapan offline terkonfirmasi.
